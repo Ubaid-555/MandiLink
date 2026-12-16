@@ -1,0 +1,20 @@
+name: mandilink
+
+services:
+  mandilink:
+    container_name: mandilink
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: mandilink:latest
+    ports:
+      - "8080:8080"
+    environment:
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?Set APP_SECRET_KEY in .env}
+      DB_PATH: /data/mandilink.db
+    volumes:
+      - mandilink-data:/data
+    restart: unless-stopped
+
+volumes:
+  mandilink-data:

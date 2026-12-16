@@ -1,0 +1,19 @@
+# Optional: install an Ingress controller and point DNS/hosts to the cluster first.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mandilink
+  namespace: mandilink
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: mandilink.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mandilink
+                port:
+                  number: 80

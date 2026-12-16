@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+data/
+.env
+k8s/secret.yaml
+.DS_Store
+
+src-backup-before-portals/
+
+.env.*
+!.env.example
+
+.vscode/

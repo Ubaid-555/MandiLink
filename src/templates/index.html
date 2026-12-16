@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MandiLink connects fresh-produce retailers with trusted local suppliers.">
+  <title>MandiLink | Choose your portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="landing-page">
+  <header class="landing-nav">
+    <a class="brand" href="/" aria-label="MandiLink home"><span class="brand-mark">M</span><span class="brand-name">Mandi<span>Link</span><small>FRESH PRODUCE MARKETPLACE</small></span></a>
+    <div class="nav-meta"><span class="live-dot"></span> RAWALPINDI · PAKISTAN <span class="nav-divider"></span> MVP {{ version }}</div>
+  </header>
+  <main class="landing-main">
+    <section class="landing-intro">
+      <p class="eyebrow"><span class="eyebrow-line"></span> A SMARTER FRESH-PRODUCE MARKETPLACE</p>
+      <h1>One marketplace.<br><span>Two better ways</span><br>to do business.</h1>
+      <p class="landing-copy">Transparent mandi prices, trusted local suppliers and simpler produce purchasing — all in one place.</p>
+      <div class="landing-proof"><span>✓ Compare daily prices</span><span>✓ Work with trusted sellers</span><span>✓ Keep orders organised</span></div>
+    </section>
+    <section class="portal-grid" aria-label="Choose your portal">
+      <a class="portal-card retailer-card" href="/retailer">
+        <div class="portal-card-top"><span class="portal-tag">FOR BUYERS</span><span class="portal-arrow">↗</span></div>
+        <div class="portal-illustration retailer-illustration"><span class="produce produce-a">🥬</span><span class="produce produce-b">🍅</span><span class="produce produce-c">🥭</span><span class="basket-shape"></span></div>
+        <div class="portal-card-copy"><div class="portal-icon">⌂</div><h2>I'm a Retailer</h2><p>Discover the best market rates, compare supplier quality and place your next shop order.</p><span class="portal-link">Open retailer portal <b>→</b></span></div>
+      </a>
+      <a class="portal-card supplier-card" href="/supplier">
+        <div class="portal-card-top"><span class="portal-tag">FOR SELLERS</span><span class="portal-arrow">↗</span></div>
+        <div class="portal-illustration supplier-illustration"><span class="store-roof"></span><span class="store-body"><i></i><i></i><i></i></span><span class="store-crate crate-one">🥦</span><span class="store-crate crate-two">🍊</span></div>
+        <div class="portal-card-copy"><div class="portal-icon supplier-icon">▦</div><h2>I'm a Supplier</h2><p>Publish your daily prices, manage product listings and view orders from local retailers.</p><span class="portal-link">Open supplier portal <b>→</b></span></div>
+      </a>
+    </section>
+    <section class="landing-bottom"><span><strong>Built for Rawalpindi's mandi ecosystem</strong><br>Helping local businesses buy smarter and sell with confidence.</span><span class="version-chip">APP VERSION <strong id="landing-version">{{ version }}</strong></span></section>
+  </main>
+  <footer class="landing-footer"><span>© MandiLink · Buy smarter, waste less.</span><span><a href="/health">System health</a><a href="/metrics">Metrics</a></span></footer>
+</body>
+</html>

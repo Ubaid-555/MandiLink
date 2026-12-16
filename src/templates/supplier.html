@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MandiLink supplier portal: manage daily produce prices and retailer orders.">
+  <title>Supplier Portal | MandiLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="app-page supplier-theme">
+  <header class="app-topbar">
+    <a class="brand" href="/" aria-label="MandiLink home"><span class="brand-mark">M</span><span class="brand-name">Mandi<span>Link</span><small>SUPPLIER WORKSPACE</small></span></a>
+    <div class="topbar-right"><span class="market-location"><span class="live-dot"></span> Rawalpindi market</span><a class="switch-portal" href="/">Switch portal <b>↗</b></a><span class="avatar supplier-avatar">S</span></div>
+  </header>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <p class="sidebar-label">SUPPLIER WORKSPACE</p>
+      <a class="side-link active" href="#overview"><span>▦</span> Overview</a>
+      <a class="side-link" href="#manage-prices"><span>₹</span> Manage prices</a>
+      <a class="side-link" href="#supplier-orders"><span>▤</span> Incoming orders</a>
+      <div class="sidebar-help supplier-help"><span class="help-icon">↗</span><strong>Grow your local reach</strong><p>Keep your daily prices up to date so retailers can discover your offers.</p></div>
+      <div class="sidebar-bottom"><span class="sidebar-status"></span> Demo marketplace online</div>
+    </aside>
+    <main class="workspace" id="overview">
+      <div class="page-heading"><div><p class="eyebrow">SUPPLIER WORKSPACE <span class="heading-dot"></span> RAWALPINDI</p><h1>Manage your offers. <span>Win more orders.</span></h1><p class="page-subtitle">Publish market prices, keep product listings current and review retailer demand.</p></div><div class="date-pill"><span>◷</span> Today's marketplace</div></div>
+      <section class="supplier-profile-bar"><div class="supplier-profile-copy"><span class="profile-mark">S</span><div><small>ACTIVE DEMO SUPPLIER</small><strong id="active-supplier-name">Choose your supplier profile</strong><span id="active-supplier-location">Select a profile to manage its offers</span></div></div><label class="profile-select-label">SUPPLIER PROFILE<select id="supplier-profile" aria-label="Select supplier profile"><option value="">Loading suppliers…</option></select></label></section>
+      <section class="stat-grid supplier-stats">
+        <article class="stat-card"><span class="stat-icon green-icon">▧</span><div><p>ACTIVE LISTINGS</p><strong id="listing-count">—</strong><small>Your current product offers</small></div></article>
+        <article class="stat-card"><span class="stat-icon orange-icon">▤</span><div><p>ORDERS RECEIVED</p><strong id="supplier-order-count">—</strong><small>Orders for this supplier</small></div></article>
+        <article class="stat-card"><span class="stat-icon violet-icon">₨</span><div><p>ORDER VALUE</p><strong id="supplier-order-value">—</strong><small>Value of received orders</small></div></article>
+        <article class="stat-card version-stat"><span class="stat-icon dark-icon">✓</span><div><p>APP VERSION</p><strong id="app-version">{{ version }}</strong><small>Deployment verification</small></div></article>
+      </section>
+      <section class="supplier-main-grid">
+        <article class="content-card price-editor-card" id="manage-prices"><div class="card-heading"><div><p class="eyebrow">PRICE MANAGEMENT</p><h2>Publish a market price</h2><p>Update your offer so retailers see the latest rate.</p></div><span class="large-card-icon">🏷️</span></div>
+          <form id="price-form"><label>Supplier profile<select name="supplier_id" id="price-supplier" required></select></label><label>Produce item<select name="product_id" id="price-product" required></select></label><div class="form-grid"><label>New price (PKR)<input name="price" type="number" min="1" step="0.01" placeholder="e.g. 125" required></label><label>Quality grade<select name="quality"><option>A Grade</option><option>B Grade</option><option>Standard</option></select></label></div><button class="primary-button supplier-button" type="submit">Publish price update <span>→</span></button><p class="form-message" id="price-message" role="status"></p></form>
+        </article>
+        <article class="content-card supplier-tips"><p class="eyebrow">SELLER CHECKLIST</p><h2>Build buyer confidence</h2><div class="tip-row"><span>01</span><div><strong>Keep prices current</strong><p>Update rates when mandi prices change.</p></div></div><div class="tip-row"><span>02</span><div><strong>Describe quality honestly</strong><p>Use the grade that best reflects your produce.</p></div></div><div class="tip-row"><span>03</span><div><strong>Respond to orders</strong><p>Check incoming demand regularly.</p></div></div></article>
+      </section>
+      <section class="section-block supplier-listings"><div class="section-heading"><div><p class="eyebrow">YOUR CATALOGUE</p><h2>My active product listings</h2><p>Offers currently visible to retailers on MandiLink.</p></div><span class="data-live"><i></i> MARKETPLACE LISTINGS</span></div><div class="data-card table-card"><div class="table-scroll"><table><thead><tr><th>PRODUCT</th><th>CATEGORY</th><th>QUALITY</th><th>PRICE / UNIT</th><th>LAST UPDATED</th></tr></thead><tbody id="listing-rows"><tr><td colspan="5" class="empty">Select a supplier profile to load listings.</td></tr></tbody></table></div></div></section>
+      <section class="section-block" id="supplier-orders"><div class="section-heading"><div><p class="eyebrow">ORDER MANAGEMENT</p><h2>Incoming retailer orders</h2><p>Recent orders placed with your selected supplier profile.</p></div><button class="outline-button" id="refresh-supplier-orders" type="button">Refresh orders ↻</button></div><div id="supplier-orders-list" class="orders-list supplier-orders-list"><p class="empty">Select a supplier profile to view incoming orders.</p></div></section>
+      <footer class="app-footer"><span>© MandiLink · Buy smarter, waste less.</span><span>Supplier portal · <a href="/health">Health</a> · <a href="/metrics">Metrics</a></span></footer>
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='supplier.js') }}" defer></script>
+</body>
+</html>

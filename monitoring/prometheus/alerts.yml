@@ -1,0 +1,20 @@
+groups:
+  - name: mandilink-alerts
+    rules:
+      - alert: MandiLinkHighHttp5xxRate
+        expr: |
+          (sum(rate(mandilink_http_requests_total{status=~"5.."}[2m])) /
+          clamp_min(sum(rate(mandilink_http_requests_total[2m])), 0.001)) * 100 > 5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: MandiLink HTTP 5xx error rate is above 5%
+          description: More than 5% of requests have returned HTTP 5xx responses for 2 minutes.
+      - alert: MandiLinkPodNotReady
+        expr: kube_pod_status_ready{namespace="mandilink",condition="true"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: MandiLink pod is not ready

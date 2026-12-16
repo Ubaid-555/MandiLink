@@ -1,0 +1,18 @@
+flowchart TB
+  U[Retailer / Supplier Browser] --> APP[MandiLink MVP<br/>Flask Web UI + REST API]
+  APP --> DB[(SQLite PVC)]
+  APP --> MET[/metrics and /health]
+  subgraph GitHub[GitHub Delivery]
+    REPO[GitHub Repository] --> GHA[GitHub Actions<br/>Lint → Unit Tests → Build → Trivy]
+    GHA --> GHCR[GitHub Container Registry]
+    GHA -->|kubectl rollout update| K8S
+  end
+  GHCR --> K8S[Kubernetes Cluster]
+  subgraph Observability[Observability]
+    PROM[Prometheus] --> GRAF[Grafana Dashboards + Alerts]
+    ALLOY[Grafana Alloy log collector] --> LOKI[Loki Log Store]
+    LOKI --> GRAF
+    NODE[Node Exporter + kube-state-metrics] --> PROM
+  end
+  MET --> PROM
+  APP -. stdout/stderr .-> ALLOY
