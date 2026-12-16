@@ -102,7 +102,7 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Verify Kubernetes connection
-        shell: pwsh
+        shell: powershell
         run: |
           $context = kubectl config current-context
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -112,7 +112,7 @@ jobs:
           }
 
       - name: Update image and verify rollout
-        shell: pwsh
+        shell: powershell
         run: |
           $image = "${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}"
           kubectl -n mandilink set image deployment/mandilink "mandilink=$image"
