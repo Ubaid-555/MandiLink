@@ -1,4 +1,4 @@
-apiVersion: apps/v1
+﻿apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mandilink
@@ -6,7 +6,7 @@ metadata:
   labels:
     app: mandilink
 spec:
-  replicas: 1 # SQLite uses a single-writer volume in this MVP.
+  replicas: 1
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -27,7 +27,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: mandilink
-          image: ghcr.io/REPLACE_OWNER/mandilink:latest
+          image: ghcr.io/ubaid-555/mandilink:latest
           imagePullPolicy: Always
           ports:
             - name: http
@@ -64,7 +64,11 @@ spec:
           volumeMounts:
             - name: app-data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: app-data
           persistentVolumeClaim:
             claimName: mandilink-data
+        - name: tmp
+          emptyDir: {}

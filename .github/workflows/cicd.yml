@@ -1,4 +1,4 @@
-name: MandiLink CI/CD
+﻿name: MandiLink CI/CD
 
 on:
   pull_request:
@@ -69,7 +69,7 @@ jobs:
           file: docker/Dockerfile
           load: true
           tags: ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.short_sha }}
-     
+
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -90,27 +90,33 @@ jobs:
             ${{ steps.image.outputs.image }}:latest
             ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.short_sha }}
 
+
   deploy:
     name: Deploy to Kubernetes
     needs: build-scan-push
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     environment: production
     steps:
       - name: Set up kubectl
         uses: azure/setup-kubectl@v4
-      - name: Configure Kubernetes access
-        env:
-          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+
+      - name: Verify Kubernetes connection
+        shell: pwsh
         run: |
-          if [ -z "$KUBE_CONFIG" ]; then
-            echo "KUBE_CONFIG secret is missing. Add a kubeconfig for the target cluster." >&2
-            exit 1
-          fi
-          mkdir -p "$HOME/.kube"
-          printf '%s' "$KUBE_CONFIG" > "$HOME/.kube/config"
-          chmod 600 "$HOME/.kube/config"
+          $context = kubectl config current-context
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "Kubernetes context: $context"
+          if ($context -ne "docker-desktop") {
+            throw "Expected docker-desktop Kubernetes context."
+          }
+
       - name: Update image and verify rollout
+        shell: pwsh
         run: |
-          kubectl -n mandilink set image deployment/mandilink mandilink=${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}
+          $image = "${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}"
+          kubectl -n mandilink set image deployment/mandilink "mandilink=$image"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
           kubectl -n mandilink rollout status deployment/mandilink --timeout=180s
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
