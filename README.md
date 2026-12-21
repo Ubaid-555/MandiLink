@@ -1,184 +1,190 @@
-# MandiLink – Phase 2 DevOps MVP
+# MandiLink — Phase 2
 
-MandiLink is a starter MVP for the RIXON'26 concept: a Rawalpindi-focused fresh-produce marketplace where retailers can compare supplier prices, review supplier ratings, update demo market prices, and place orders.
+MandiLink is a course MVP for a Rawalpindi-focused fresh-produce marketplace concept. It provides retailer and supplier portals to compare sample produce offers, update demonstration prices, and place demonstration orders. Product, supplier, rating, and price records are seeded demonstration data; they are not live mandi data or verified commercial offers.
 
-> **Important scope note:** The original Phase 1 deliverable was a pitch deck, not a coded application. This repository therefore creates the first working MVP from the concept. Supplier names, ratings, and prices are seeded demonstration data; they are **not live mandi feeds, verified suppliers, real quotations, or real transactions**. The demo price-update form changes the local MVP database.
+**Individual project:** Ubaidullah Zubair — SAP ID 51650 — Project Developer and DevOps Engineer.
+
+## Public demonstration
+
+[Open MandiLink](https://exempt-petition-she-duncan.trycloudflare.com) — temporary free Cloudflare Quick Tunnel. Its `/health` endpoint was verified as HTTP 200 with status `healthy` and version `v1.0.0`.
+
+This is not permanent cloud hosting and uptime is not guaranteed. During external evaluation, the local computer, Kubernetes cluster, internet connection, and tunnel process must remain running. The application has a `/metrics` endpoint for internal Prometheus scraping; no public metrics URL is provided here.
 
 ## Features
 
-- Retailer dashboard with product catalogue and supplier price comparison.
-- Supplier locations, sample quality grades, sample ratings, and product/quality filters.
-- Demo supplier price update flow.
-- Retailer order placement and recent order history.
-- `/health` endpoint with the current application version, read from the root `VERSION` file at container startup.
-- `/metrics` endpoint exposing Prometheus request count, request latency, order count, and price-update count.
+- Home page and distinct Retailer and Supplier portals.
+- Produce catalogue and sample supplier offer comparison.
+- Product, location, quality, price, and rating information in demonstration data.
+- Demo order submission and recent order history.
+- Supplier demo offer creation/update.
+- `/health` reports application health and version from `VERSION`.
+- `/metrics` exposes Prometheus request, latency, order, and price-update metrics.
 - SQLite persistence for the single-replica course MVP.
 
-## Technology
+## Architecture
 
-- Python 3.12, Flask, Gunicorn, SQLite
-- Docker multi-stage build; runtime executes as a non-root user
-- Docker Compose for local run
-- Kubernetes manifests for Deployment, Service, Ingress (optional), ConfigMap, Secret template, and persistent storage
-- GitHub Actions for lint, unit tests, Trivy image scan, GHCR publish, and Kubernetes rollout
-- Prometheus, Grafana, Loki, Grafana Alloy (Promtail successor), node-exporter, and kube-state-metrics manifests
+The Flask/Gunicorn app runs in Docker and Kubernetes. SQLite data is stored on a PVC. GitHub Actions validates code, builds and scans the image, publishes to GHCR, and deploys on the configured workflow path. Prometheus scrapes app and infrastructure metrics; Grafana is configured to display Prometheus and Loki data. Node Exporter supplies host metrics. Loki stores logs and Promtail/Alloy configurations support collection.
 
-## Run locally without Docker
+![MandiLink Phase 2 DevOps architecture](docs/architecture.svg)
 
-```bash
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
+- [High-resolution architecture SVG](docs/architecture.svg)
+- [Editable Mermaid architecture source](docs/architecture.mmd)
+- [Submission report](SUBMISSION_REPORT.md)
+- [Demo script](DEMO_SCRIPT.md)
+- [Evidence checklist](EVIDENCE_CHECKLIST.md)
+- [Viva preparation](VIVA_PREPARATION.md)
+
+## Technology stack
+
+- Python 3.12, Flask, Gunicorn, SQLite, `prometheus-client`
+- HTML, CSS, JavaScript templates
+- Docker multi-stage build and Docker Compose
+- Kubernetes Deployment, Service, ConfigMap, Secret reference, and PersistentVolumeClaim
+- GitHub Actions, GitHub Container Registry (GHCR), Trivy
+- Prometheus, Grafana, Loki, Grafana Alloy, Promtail, Node Exporter, cAdvisor metrics, Helm
+
+## Prerequisites
+
+- Python 3.12 and pip for local development.
+- Docker Desktop or another Docker Engine for container workflows.
+- `kubectl` and a configured Kubernetes cluster for deployment.
+- Helm for chart-managed monitoring operations.
+- Git and access to the GitHub repository for CI/CD work.
+
+## Local installation
+
+From the repository root:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt
-PYTHONPATH=src python src/app.py
+$env:PYTHONPATH = 'src'
+python src/app.py
 ```
 
-Open <http://localhost:8080>. The database is created automatically at `data/mandilink.db` unless `DB_PATH` is set.
+Open <http://localhost:8080>. The app creates its SQLite database at `data/mandilink.db` by default; `DB_PATH` can configure the path.
 
-## Run with Docker Compose
+## Docker build and run
 
-```bash
+```powershell
+docker build -f docker/Dockerfile -t mandilink:local .
+docker run --rm -p 8080:8080 -v mandilink-data:/data mandilink:local
+```
+
+Open <http://localhost:8080>. The named volume keeps SQLite data between container runs. Do not remove the volume if it contains data that must be retained.
+
+Docker Compose is also configured:
+
+```powershell
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. Stop with `Ctrl+C`, then `docker compose down`. The named `mandilink-data` volume keeps demo orders and price changes between restarts.
-
-## API endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/` | Web dashboard |
-| GET | `/health` | Health and app version JSON |
-| GET | `/metrics` | Prometheus-format application metrics |
-| GET | `/api/products` | Product catalogue |
-| GET | `/api/suppliers` | Supplier directory |
-| GET | `/api/prices` | Supplier offers; optional `?product_id=1` |
-| POST | `/api/prices` | Create/update a supplier offer |
-| GET | `/api/stats` | Total order count |
-| GET | `/api/orders` | Latest 20 orders |
-| POST | `/api/orders` | Place a retailer order |
-
-Example order request:
-
-```bash
-curl -X POST http://localhost:8080/api/orders \
-  -H "Content-Type: application/json" \
-  -d '{"retailer_name":"Demo Fruit Shop","product_id":1,"supplier_id":1,"quantity":5}'
-```
-
-Example supplier price update:
-
-```bash
-curl -X POST http://localhost:8080/api/prices \
-  -H "Content-Type: application/json" \
-  -d '{"product_id":1,"supplier_id":1,"price":118,"quality":"A Grade"}'
-```
-
-## Run tests and lint
-
-```bash
-python -m pip install -r requirements-dev.txt
-ruff check src
-PYTHONPATH=src python -m unittest discover -s src/tests -v
-```
-
-## GitHub repository setup
-
-1. Create a **public** GitHub repository named `mandilink` and push this project.
-2. Keep the default branch named `main`.
-3. In **Settings → Rules → Rulesets** (or Branches → Branch protection rules), protect `main`: require a pull request before merging, require at least one approval where team size allows, require the `Lint and unit tests` check, and block force pushes/deletion. Direct commits to `main` should be disabled.
-4. Team members should create feature branches and merge through reviewed pull requests.
-5. Do not commit credentials. The workflow uses the automatic `GITHUB_TOKEN` to publish to GHCR.
-6. For deployment, add a GitHub Actions secret named `KUBE_CONFIG` containing the raw kubeconfig for the target cluster. Restrict that kubeconfig to the target namespace if possible.
-7. After the first image is published, make the GHCR package public (Package settings → Change visibility) **or** configure an image pull secret in Kubernetes if the package must remain private.
+Stop the foreground process with `Ctrl+C`. Avoid volume-removal options because they delete persisted demonstration data.
 
 ## Kubernetes deployment
 
-This app uses SQLite on a `ReadWriteOnce` PVC, so the course MVP is intentionally configured with **one replica**. Do not scale this SQLite deployment horizontally. A later production version should migrate to PostgreSQL before multiple replicas are used.
+The application namespace is `mandilink`. The Service exposes NodePort `30080`, targeting container port `8080`. The Deployment uses one replica because SQLite is backed by a ReadWriteOnce PVC named `mandilink-data`.
 
-Prerequisites: a working Kubernetes cluster, `kubectl`, and access to publish/pull a GHCR image. For local learning, use Minikube or Kind. A public evaluator URL requires a reachable cloud cluster or a properly exposed ingress; a local Minikube URL is not publicly reachable by evaluators.
+Before deploying, inspect the image reference and existing resources. The repository manifests are under `k8s/`. A typical first deployment sequence is:
 
-1. Push the repository to GitHub and let the workflow publish `ghcr.io/<your-github-owner>/mandilink:latest`.
-2. Edit `k8s/deployment.yaml` and replace `ghcr.io/REPLACE_OWNER/mandilink:latest` with your actual lowercase GHCR image name.
-3. Create the namespace and resources. The Secret is created separately so the real key is not committed:
-
-```bash
+```powershell
 kubectl apply -f k8s/namespace.yaml
-kubectl -n mandilink create secret generic mandilink-secrets \
-  --from-literal=APP_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+kubectl -n mandilink create secret generic mandilink-secrets --from-literal=APP_SECRET_KEY='<generate-a-local-secret-value>'
 kubectl apply -f k8s/configmap.yaml
 kubectl apply -f k8s/pvc.yaml
 kubectl apply -f k8s/deployment.yaml
 kubectl apply -f k8s/service.yaml
-kubectl -n mandilink rollout status deployment/mandilink
+kubectl rollout status deployment/mandilink -n mandilink
 ```
 
-4. For Minikube, run `minikube service mandilink -n mandilink --url` to obtain a local URL. For a public deployment, configure a reachable LoadBalancer/Ingress, DNS, and TLS. `k8s/ingress.yaml` is a template; replace `mandilink.example.com` and install an Ingress controller before applying it.
-5. Add the cluster's raw kubeconfig as the GitHub Actions repository/environment secret `KUBE_CONFIG`. A push to `main` then runs lint → tests → image build → Trivy scan → GHCR push → Kubernetes image update and rollout verification.
+Supply a locally generated secret value in your terminal; never commit or publish it. Review the image setting in `k8s/deployment.yaml` before applying. For this SQLite setup, keep one replica and preserve the PVC.
 
-### Live CI/CD verification for evaluation
+Local service URL: <http://localhost:30080>. The project’s public demo URL is the temporary Quick Tunnel above. Do not apply the complete `monitoring/` manifest directory over the active Helm-managed observability resources.
 
-1. Open the deployed app and note the `APP VERSION` card (also available from `GET /health`).
-2. Edit the root `VERSION` file from `v1.0.0` to `v1.0.1 - Live Change Verified`.
-3. Commit and push the change to `main`. GitHub Actions runs lint → unit tests → image build → Trivy scan → GHCR publish → Kubernetes deployment.
-4. Once the deployment job succeeds, refresh the production URL. The updated version must appear in the dashboard and in `GET /health` / the `X-App-Version` response header. No manual cluster restart is expected.
+## Application endpoints and API
 
-## Monitoring stack
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/` | Home page |
+| GET | `/retailer` | Retailer portal |
+| GET | `/supplier` | Supplier portal |
+| GET | `/health` | Health and app version JSON |
+| GET | `/metrics` | Prometheus exposition format; internal scrape endpoint |
+| GET | `/api/products` | Product catalogue |
+| GET | `/api/suppliers` | Supplier directory |
+| GET | `/api/prices` | Offers; optional `?product_id=1` filter |
+| POST | `/api/prices` | Create/update a demo supplier offer |
+| GET | `/api/stats` | Order count |
+| GET | `/api/orders` | Latest orders |
+| POST | `/api/orders` | Place a demo order |
 
-The manifests are under `monitoring/`. Grafana Promtail reached end-of-life on March 2, 2026, so this project uses Grafana Alloy, its actively maintained successor, to collect Kubernetes pod stdout/stderr logs and send them to Loki. The collector uses Kubernetes API log streaming. This is a compact educational setup for a small single-node/small cluster; review resource needs and access controls before use beyond the course demo.
+Example local order request:
 
-Create a separate monitoring namespace and required Grafana password secret:
-
-```bash
-kubectl create namespace monitoring
-kubectl -n monitoring create secret generic grafana-secrets \
-  --from-literal=admin-password='CHANGE-THIS-TO-A-STRONG-PASSWORD'
-kubectl apply -f monitoring/prometheus/configmap.yaml
-kubectl apply -f monitoring/prometheus/deployment.yaml
-kubectl apply -f monitoring/kube-state-metrics.yaml
-kubectl apply -f monitoring/node-exporter.yaml
-kubectl apply -f monitoring/loki/configmap.yaml
-kubectl apply -f monitoring/loki/deployment.yaml
-kubectl apply -f monitoring/alloy/rbac.yaml
-kubectl apply -f monitoring/alloy/configmap.yaml
-kubectl apply -f monitoring/alloy/deployment.yaml
-kubectl apply -f monitoring/grafana/datasource.yaml
-kubectl apply -f monitoring/grafana/dashboard-provider.yaml
-kubectl apply -f monitoring/grafana/dashboard-configmap.yaml
-kubectl apply -f monitoring/grafana/deployment.yaml
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/orders -ContentType 'application/json' -Body '{"retailer_name":"Demo Fruit Shop","product_id":1,"supplier_id":1,"quantity":5}'
 ```
 
-- Grafana NodePort: `30300` (default username `admin`; password is the Secret value).
-- Prometheus Service: `prometheus.monitoring.svc.cluster.local:9090` (use `kubectl port-forward -n monitoring svc/prometheus 9090:9090` locally).
-- Loki Service: `loki.monitoring.svc.cluster.local:3100`.
-- Grafana dashboard: **MandiLink MVP Observability** is provisioned from `monitoring/grafana/dashboard.json`.
-- Alert rules: `MandiLinkHighHttp5xxRate` fires when 5xx responses exceed 5% for two minutes; `MandiLinkPodNotReady` monitors pod readiness. Prometheus has a narrowly scoped ClusterRole to proxy kubelet cAdvisor metrics.
+## Tests and validation
 
-To open Grafana locally:
-
-```bash
-kubectl -n monitoring port-forward svc/grafana 3000:3000
+```powershell
+ruff check src
+$env:PYTHONPATH = 'src'
+python -m unittest discover -s src/tests -v
 ```
 
-Then visit <http://localhost:3000>. Generate a few dashboard requests and orders to populate application metrics. Node CPU/memory panels require node-exporter; pod CPU/memory panels require cAdvisor access through the Kubernetes API; pod-state metrics require kube-state-metrics. Loki panels require Alloy to have Kubernetes permissions to discover pods and read their logs.
+Previous repository validation passed Ruff and all 9 unit tests. Kubernetes manifest validation, Kustomize rendering, dashboard JSON/ConfigMap synchronization, and architecture SVG parsing also passed in the previous validation. Check [SUBMISSION_REPORT.md](SUBMISSION_REPORT.md) for scope and current evidence limitations.
 
-## Submission checklist from the course brief
+## CI/CD architecture
 
-- [ ] Public GitHub repository with app, Docker, Kubernetes, workflow, and monitoring files.
-- [ ] Public live MVP endpoint reachable by the evaluator.
-- [ ] Grafana dashboard URL or exported dashboard JSON and screenshots showing metrics and Loki logs.
-- [ ] High-resolution DevOps architecture diagram in `docs/architecture.svg`.
-- [ ] Unedited 3–5 minute screen recording: MVP use, GitHub code change, workflow execution, live update, and monitoring change.
-- [ ] README with local setup, API details, architecture, and team contributions.
+The GitHub Actions workflow is `.github/workflows/cicd.yml`. It is configured for lint and tests, Docker build, Trivy scan, GHCR publishing, and Kubernetes deployment/version verification. The deploy job checks the live `/health` version against the repository `VERSION` value.
 
-## Team contributions
+Historical successful run: [run 49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125), for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. The current uncommitted workflow changes have not been verified in a new GitHub Actions run. Do not present the historical run as a new run for those edits. The CI workflow uses GHCR for image publishing and Trivy for container vulnerability scanning.
 
-Add the actual names and SAP IDs of all team members, with their work areas, before submission. Current team lead detail from the Phase 1 deck: **Ubaidullah Zubair (SAP ID 51650)**.
+## Monitoring architecture and current status
 
-## Current limitations / next engineering steps
+The active Prometheus, Grafana, and Loki Helm releases are in namespace `observability`. Prometheus scrapes MandiLink `/metrics`; the Grafana dashboard source is `monitoring/grafana/dashboard.json` and the matching ConfigMap is `monitoring/grafana/dashboard-configmap.yaml`. The dashboard UID is `mandilink-mvp`, repository version 7, with eight panels: HTTP request rate, P95/P99 latency, HTTP 5xx, node CPU, node memory, MandiLink logs, pod CPU, and pod memory. Datasource and sidecar configuration is under `monitoring/grafana/`.
 
-- Demo supplier and price data only; integrate verified supplier onboarding and actual price submission for field use.
-- No authentication/authorization yet; add retailer/supplier/admin accounts before real users or public operation.
-- SQLite single replica only; migrate to PostgreSQL and add backups before scaling.
-- No payment processing, delivery integration, or real-time external mandi feed.
-- Kubernetes monitoring manifests should be validated against the exact cluster distribution and its log/metrics permissions.
+Node Exporter is managed by the existing Prometheus Helm release and is configured with `--web.max-requests=100`. Prometheus application HTTP metrics and Node Exporter CPU/memory series were previously verified. Container CPU and memory cAdvisor series were absent from the latest query.
+
+**Current verification limits:** Grafana’s latest Helm upgrade timed out, and its present availability is not verified. Do not claim the dashboard is currently operational. Loki was previously running, but recent MandiLink log visibility has not been reverified. Grafana dashboard panels and logs should only be demonstrated if they are live and verified at recording time.
+
+Alloy configuration is in `monitoring/alloy/`. The cluster also has Promtail in `observability` and a separate monitoring stack in `monitoring`; verify the actual source before attributing a log stream to Alloy. Preserve Helm ownership and avoid creating duplicate monitoring installations.
+
+## GitHub repository and project contributions
+
+Repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink)
+
+**Ubaidullah Zubair**
+
+**SAP ID: 51650**
+
+**Role: Project Developer and DevOps Engineer**
+
+Individual project responsibilities:
+
+1. MandiLink application development.
+2. Retailer and Supplier portal implementation.
+3. Flask backend and API development.
+4. Docker containerization.
+5. Kubernetes deployment and orchestration.
+6. GitHub repository management.
+7. GitHub Actions CI/CD pipeline implementation.
+8. GitHub Container Registry image publishing.
+9. Trivy container vulnerability scanning.
+10. Prometheus metrics collection and configuration.
+11. Grafana dashboards and visualization.
+12. Loki and Alloy centralized logging.
+13. Node Exporter resource monitoring.
+14. Application testing and validation.
+15. DevOps architecture and technical documentation.
+16. Deployment troubleshooting and final verification.
+
+## Project limitations
+
+- Marketplace data is seeded demonstration content, not verified live data.
+- Authentication, payments, delivery integration, and real transaction processing are not implemented.
+- The SQLite database design is intended for one replica; production scaling requires a server database and backups.
+- Grafana availability, current Loki log visibility, and pod CPU/memory metrics need fresh verification.
+- The public Quick Tunnel is temporary and depends on local infrastructure remaining available.
+- The latest Docker build and a new workflow run for uncommitted CI changes have not been verified.

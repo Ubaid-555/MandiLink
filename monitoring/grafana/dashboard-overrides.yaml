@@ -1,0 +1,34 @@
+admin:
+  existingSecret: grafana
+  userKey: admin-user
+  passwordKey: admin-password
+rbac:
+  namespaced: true
+  useExistingRole: mandilink-grafana-sidecar-configmap-reader
+serviceAccount:
+  automountServiceAccountToken: true
+sidecar:
+  dashboards:
+    enabled: true
+    SCProvider: true
+    label: grafana_dashboard
+    labelValue: "1"
+    searchNamespace: observability
+    resource: configmap
+    resourceName: mandilink-dashboard
+    provider:
+      name: sidecarProvider
+      orgid: 1
+      folder: ""
+      folderUid: ""
+      type: file
+      disableDelete: true
+      allowUiUpdates: false
+      foldersFromFilesStructure: false
+  datasources:
+    enabled: true
+    label: grafana_datasource
+    labelValue: "1"
+    searchNamespace: observability
+    resource: configmap
+    resourceName: mandilink-grafana-datasources

@@ -1,0 +1,83 @@
+# MandiLink Phase 2 — Submission Evidence Checklist
+
+Use genuine, unedited evidence. Do not create simulated screenshots or claim an unavailable service is live. Store evidence in `submission/evidence/` if that directory is used by the submission process. Avoid showing credentials, tokens, Secret values, or kubeconfig content.
+
+## Six mandatory university deliverables
+
+### 1. Public GitHub repository
+
+- [x] Repository URL: [https://github.com/Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink)
+- [ ] Confirm the repository is public and the submitted branch includes the final documentation.
+
+### 2. Live public MandiLink application endpoint
+
+- [x] Endpoint: [https://exempt-petition-she-duncan.trycloudflare.com](https://exempt-petition-she-duncan.trycloudflare.com)
+- [x] `/health` verified HTTP 200 with `healthy`, version `v1.0.0`.
+- [ ] Capture genuine browser evidence of the home, Retailer, and Supplier views and health response.
+- [ ] Before evaluation, confirm the local computer, Kubernetes cluster, internet connection, and Cloudflare Quick Tunnel process are running.
+- [ ] State that this is a temporary free tunnel; do not promise uptime or describe it as permanent cloud hosting.
+
+### 3. Grafana dashboard evidence
+
+- [x] Dashboard JSON is maintained at `monitoring/grafana/dashboard.json`; UID `mandilink-mvp`, repository version 7, eight panels.
+- [ ] Confirm live Grafana availability immediately before recording; its latest Helm upgrade timed out and current availability is pending verification.
+- [ ] Export or retain the dashboard JSON required by the course.
+- [ ] Capture a genuine screenshot showing live HTTP rate, P95/P99 latency, HTTP 5xx, node CPU/memory, and Loki logs if each is available.
+- [ ] Verify pod CPU/memory panels before representing them as live; the latest Prometheus query returned no cAdvisor series.
+- [ ] Suggested filenames: `grafana-http-metrics.png`, `grafana-node-resources.png`, `grafana-loki-logs.png`.
+
+### 4. High-resolution DevOps architecture diagram
+
+- [x] SVG diagram: `docs/architecture.svg`.
+- [x] Editable source: `docs/architecture.mmd`.
+- [x] Diagram references the intended flow: GitHub → GitHub Actions → GHCR → Kubernetes → Prometheus/Grafana/Loki.
+- [ ] Review the rendered high-resolution SVG and include it in the university submission package.
+
+### 5. Unedited 3–5 minute live verification demo video
+
+- [ ] Record one unedited 3–5 minute demonstration using `DEMO_SCRIPT.md`.
+- [ ] Show application functionality and public endpoint health.
+- [ ] Show an actual code change made on GitHub `main`, the automatically triggered workflow, and the updated version response after successful deployment.
+- [ ] Do not present historical workflow run 49936071125 as the new code-change run.
+- [ ] Show Grafana and Loki only if currently reachable and their displayed data is verified.
+- [ ] Save the original recording as `mandilink-phase2-demo.mp4` or the course-required filename.
+
+### 6. Complete README and documentation
+
+- [x] README includes project overview, setup, Docker, Kubernetes, endpoints, CI/CD, monitoring, architecture references, tunnel limitations, and individual contributions.
+- [x] `SUBMISSION_REPORT.md` includes project information, verified/pending status, limitations, conclusion, and one-member contribution details.
+- [x] `DEMO_SCRIPT.md` and this evidence checklist are prepared.
+- [x] `VIVA_PREPARATION.md` contains technical questions and answers.
+- [ ] Review the final repository copy after the documentation changes are included in the submitted branch/archive.
+
+## Useful supporting evidence
+
+### Application
+
+- [ ] `mandilink-home.png` — public or local home page.
+- [ ] `retailer-portal.png` — Retailer portal.
+- [ ] `supplier-portal.png` — Supplier portal.
+- [ ] `health-version.png` — genuine `/health` response with `v1.0.0` or the actual version observed during recording.
+
+### Kubernetes and CI/CD
+
+- [ ] `kubernetes-mandilink.png` — node, MandiLink pods, Deployment, Service, and PVC status. Do not expose Secret contents.
+- [x] Historical workflow link: [run 49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125), successful for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`.
+- [ ] Capture the new workflow run created by the real `main`-branch demo change; this has not yet been verified.
+- [ ] `version-change-demo.png` — only after new CI/CD succeeds and the live version matches the change.
+
+### Monitoring
+
+- [x] Previous Prometheus verification returned MandiLink HTTP metrics and Node Exporter CPU/memory metrics.
+- [ ] Verify the Prometheus target and capture a genuine query result during the demo if useful.
+- [ ] Grafana availability and dashboard panels: pending fresh verification.
+- [ ] Pod CPU/memory metrics: pending; latest cAdvisor queries returned no series.
+- [ ] Recent MandiLink Loki logs: pending fresh verification.
+
+## Recording safety and accuracy
+
+- [ ] Keep the tunnel host, cluster, internet, and tunnel process running while the public URL is being evaluated.
+- [ ] Do not display passwords, tokens, Secret data, or kubeconfig credentials.
+- [ ] Do not show the public `/metrics` endpoint.
+- [ ] Do not fabricate screenshots, logs, dashboard data, or CI results.
+- [ ] Clearly disclose unavailable panels or services at recording time.

@@ -1,0 +1,3 @@
+prometheus-node-exporter:
+  extraArgs:
+    - --web.max-requests=100

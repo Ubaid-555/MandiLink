@@ -2,7 +2,9 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: mandilink-dashboard
-  namespace: monitoring
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
 data:
   mandilink-dashboard.json: |
     {
@@ -15,7 +17,7 @@ data:
       ],
       "timezone": "browser",
       "schemaVersion": 39,
-      "version": 1,
+      "version": 7,
       "refresh": "15s",
       "time": {
         "from": "now-1h",
@@ -36,9 +38,24 @@ data:
             {
               "expr": "sum by (status) (rate(mandilink_http_requests_total[5m]))",
               "legendFormat": "{{status}}",
-              "refId": "A"
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
             }
-          ]
+          ],
+          "description": "Request rate grouped by HTTP response status. The status label is emitted by the MandiLink request counter.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          }
         },
         {
           "id": 2,
@@ -54,14 +71,33 @@ data:
             {
               "expr": "histogram_quantile(0.95, sum by (le) (rate(mandilink_http_request_duration_seconds_bucket[5m])))",
               "legendFormat": "P95",
-              "refId": "A"
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
             },
             {
               "expr": "histogram_quantile(0.99, sum by (le) (rate(mandilink_http_request_duration_seconds_bucket[5m])))",
               "legendFormat": "P99",
-              "refId": "B"
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
             }
-          ]
+          ],
+          "description": "P95 and P99 request duration from the MandiLink histogram buckets.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          }
         },
         {
           "id": 3,
@@ -75,11 +111,26 @@ data:
           },
           "targets": [
             {
-              "expr": "100 * sum(rate(mandilink_http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(mandilink_http_requests_total[5m])), 0.001)",
+              "expr": "100 * (sum(rate(mandilink_http_requests_total{status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(mandilink_http_requests_total[5m])), 0.000001)",
               "legendFormat": "5xx %",
-              "refId": "A"
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
             }
-          ]
+          ],
+          "description": "Share of observed MandiLink HTTP requests that returned a 5xx response.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent"
+            },
+            "overrides": []
+          }
         },
         {
           "id": 4,
@@ -95,9 +146,24 @@ data:
             {
               "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[5m])))",
               "legendFormat": "{{instance}}",
-              "refId": "A"
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
             }
-          ]
+          ],
+          "description": "Node CPU utilization calculated from the node exporter idle CPU counter.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent"
+            },
+            "overrides": []
+          }
         },
         {
           "id": 5,
@@ -113,9 +179,24 @@ data:
             {
               "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
               "legendFormat": "{{instance}}",
-              "refId": "A"
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
             }
-          ]
+          ],
+          "description": "Node memory utilization calculated from node exporter available and total memory gauges.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent"
+            },
+            "overrides": []
+          }
         },
         {
           "id": 6,
@@ -134,9 +215,18 @@ data:
           "targets": [
             {
               "expr": "{namespace=\"mandilink\", pod=~\"mandilink-.*\"}",
-              "refId": "A"
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              }
             }
-          ]
+          ],
+          "description": "Query for MandiLink pod logs from Loki. Collector attribution and current log availability require live verification.",
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          }
         },
         {
           "id": 7,
@@ -150,11 +240,26 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"mandilink\",container!=\"\",image!=\"\"}[5m]))",
+              "expr": "sum by (namespace,pod) (rate(container_cpu_usage_seconds_total{namespace=\"mandilink\",container!=\"\",container!=\"POD\"}[5m]))",
               "legendFormat": "{{pod}}",
-              "refId": "A"
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
             }
-          ]
+          ],
+          "description": "MandiLink pod CPU usage from cAdvisor pod-level namespace and pod labels.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "cores"
+            },
+            "overrides": []
+          }
         },
         {
           "id": 8,
@@ -168,11 +273,26 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"mandilink\",container!=\"\",image!=\"\"})",
+              "expr": "sum by (namespace,pod) (container_memory_working_set_bytes{namespace=\"mandilink\",container!=\"\",container!=\"POD\"})",
               "legendFormat": "{{pod}}",
-              "refId": "A"
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              }
             }
-          ]
+          ],
+          "description": "MandiLink pod working set memory from cAdvisor pod-level namespace and pod labels.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          }
         }
       ]
     }

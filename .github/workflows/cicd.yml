@@ -98,6 +98,9 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     environment: production
     steps:
+      - name: Checkout source for version verification
+        uses: actions/checkout@v4
+
       - name: Set up kubectl
         uses: azure/setup-kubectl@v4
 
@@ -120,3 +123,20 @@ jobs:
 
           kubectl -n mandilink rollout status deployment/mandilink --timeout=180s
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $expectedVersion = (Get-Content VERSION -Raw).Trim()
+          $deadline = (Get-Date).AddSeconds(90)
+          $health = $null
+          do {
+            $healthJson = kubectl -n mandilink exec deployment/mandilink -- python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5).read().decode())"
+            if ($LASTEXITCODE -eq 0) {
+              try { $health = $healthJson | ConvertFrom-Json } catch { $health = $null }
+              if ($null -ne $health -and $health.version -eq $expectedVersion) { break }
+            }
+            Start-Sleep -Seconds 5
+          } while ((Get-Date) -lt $deadline)
+
+          if ($null -eq $health -or $health.version -ne $expectedVersion) {
+            throw "Live /health version did not match the repository VERSION after rollout."
+          }
+          Write-Host "Verified live application version: $($health.version)"
