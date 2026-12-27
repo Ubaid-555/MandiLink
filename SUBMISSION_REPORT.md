@@ -1,14 +1,13 @@
 # MandiLink — Phase 2
 
 **University project submission report**
-**Project type:** Individual project
-**Application version verified at public endpoint:** `v1.0.0`
+**Project type:** Two-member team project | **Application version verified at public endpoint:** `v1.0.0` (2026-12-27)
 
 ## 1. Project introduction
 
 MandiLink is a fresh-produce marketplace MVP based on a Rawalpindi-focused project concept. It provides separate retailer and supplier interfaces for viewing sample produce offers, comparing supplier details, updating demonstration prices, and placing demonstration orders. The application is a course prototype: its catalogue, suppliers, ratings, and prices are seeded sample data, not verified live market information.
 
-The public demonstration endpoint is [https://exempt-petition-she-duncan.trycloudflare.com](https://exempt-petition-she-duncan.trycloudflare.com). It was verified to return HTTP 200 at `/health` with status `healthy` and version `v1.0.0`. This is a temporary free Cloudflare Quick Tunnel, not permanent cloud hosting. The local computer, Kubernetes cluster, internet connection, and tunnel process must remain running during external evaluation. Availability is not guaranteed. The public application exposes endpoints; the report intentionally does not provide a public `/metrics` link.
+The current temporary public address is [https://sewing-atmosphere-acceptable-sandra.trycloudflare.com](https://sewing-atmosphere-acceptable-sandra.trycloudflare.com). Its Cloudflare connector registered over HTTP/2, but public HTTP requests timed out in the latest check. Local NodePort `/health`, home, Retailer, and Supplier routes returned HTTP 200. This is a temporary free Cloudflare Quick Tunnel, not permanent cloud hosting. The local computer, Kubernetes cluster, internet connection, and tunnel process must remain running during external evaluation. Availability is not guaranteed. The public application exposes endpoints; the report intentionally does not provide a public `/metrics` link.
 
 ## 2. Problem statement
 
@@ -60,11 +59,11 @@ These actions use the MVP database and do not represent real commercial transact
 
 The Dockerfile uses a Python builder stage and a slim runtime stage. The runtime executes Gunicorn as a non-root user and exposes application port `8080`. Docker Compose maps the application to local port `8080` and stores SQLite data in the named `mandilink-data` volume.
 
-**Verification status:** Earlier project work reported successful Docker build, Trivy scan, and GHCR publishing. A new Docker build was not verified in the latest check because access to the Docker Desktop engine pipe was denied. Do not describe a current build as newly successful without rerunning it.
+**Verification status:** A local Docker Desktop build of `mandilink:local-validation` succeeded on 2026-12-27. This local build does not verify a new Trivy scan or GHCR publish; those require a new GitHub Actions run.
 
 ## 8. Kubernetes deployment
 
-MandiLink runs in namespace `mandilink`. Its Deployment is configured for one replica; the Service exposes NodePort `30080` and targets container port `8080`. The SQLite database uses the `mandilink-data` PVC mounted at `/data`. The live application Deployment and pod were previously observed ready, and an in-pod `/health` check returned HTTP 200 with version `v1.0.0`. The public Quick Tunnel health response is currently verified as HTTP 200.
+MandiLink runs in namespace `mandilink`. Its Deployment is configured for one replica; the Service exposes NodePort `30080` and targets container port `8080`. The SQLite database uses the `mandilink-data` PVC mounted at `/data`. On 2026-12-27, the Deployment was 1/1 and rollout status succeeded; `mandilink-data` remained Bound. Local `/health` returned HTTP 200 with version `v1.0.0`; the current public tunnel request timed out.
 
 Keep the application at one replica with this SQLite storage design. Do not delete its PVC. The public tunnel depends on the local computer, cluster, internet connection, and tunnel process remaining available.
 
@@ -72,26 +71,25 @@ Keep the application at one replica with this SQLite storage design. Do not dele
 
 The workflow in `.github/workflows/cicd.yml` defines lint and unit-test checks, Docker image build, Trivy scan, GHCR publishing, and a Kubernetes deployment/version check. The deployment verification compares the live `/health` version with the repository `VERSION` value.
 
-GitHub Actions run [49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125) succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. This is a historical successful run for that committed revision. The current uncommitted workflow changes have not been tested in a new GitHub Actions run. No new run is claimed here.
+GitHub Actions run [49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125) succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. This is a historical successful run for that committed revision. The MandiLink runner service is currently Stopped under `NT AUTHORITY\NETWORK SERVICE`; that profile has no kubeconfig, and the current workflow edits have not had a new Actions run. No new deployment success is claimed.
 
-GHCR is the configured image registry. Earlier work reported successful publishing. The latest image build/publish was not independently verified. Trivy is configured to scan the built image for operating-system and library vulnerabilities; no new scan result is claimed in this report.
+GHCR is the configured image registry. Earlier work reported successful publishing. A local Docker build succeeded on 2026-12-27, but no new GHCR publish or Trivy scan result is claimed in this report.
 
 ## 10. Prometheus monitoring
 
-Prometheus is deployed through the `prometheus` Helm release in `observability` (revision 3 was previously verified deployed). Application HTTP request counter and latency histogram series were returned by Prometheus. Node Exporter CPU and memory series were also returned. The app exposes request, latency, order, and price-update metrics on its internal scrape endpoint.
+Prometheus is deployed through the `prometheus` Helm release in `observability` (revision 3). On 2026-12-27 the pod was 2/2 ready, the `up` query returned 14 series, MandiLink HTTP request series were present, and Node Exporter CPU series were present. The app exposes request, latency, order, and price-update metrics on its internal scrape endpoint.
 
-**Previously verified:** MandiLink application HTTP metrics and Node Exporter CPU/memory metrics.
-**Unavailable in the latest query:** `container_cpu_usage_seconds_total` and `container_memory_working_set_bytes` series. A cAdvisor scrape job being present does not establish that pod resource data is available.
+**Current verification:** MandiLink HTTP request metrics and Node Exporter CPU series were returned; the node exporter target was up. **Unavailable in the latest query:** `container_cpu_usage_seconds_total` and `container_memory_working_set_bytes` series. A cAdvisor scrape job being up does not establish that pod resource data is available.
 
 ## 11. Grafana dashboard
 
-The repository dashboard has UID `mandilink-mvp`, version 7, and eight panels: HTTP request rate, P95/P99 latency, HTTP 5xx rate, node CPU, node memory, MandiLink logs, pod CPU, and pod memory. The dashboard JSON and ConfigMap are maintained in `monitoring/grafana/`.
+The repository dashboard has UID `mandilink-mvp`, version 7, and eight panels: HTTP request rate, P95/P99 latency, HTTP 5xx rate, node CPU, node memory, MandiLink logs, pod CPU, and pod memory. On 2026-12-27 the live ConfigMap was synchronized with `monitoring/grafana/dashboard.json`; the datasource UIDs are `prometheus` and `loki`.
 
-The latest Grafana Helm upgrade timed out and current availability has not been verified. Do not claim Grafana is operational now. The dashboard and its eight panels were verified previously, but current dashboard availability and live panel data are pending verification. Pod CPU and memory data were absent in the latest Prometheus verification.
+On 2026-12-27 the Grafana pod was in `CrashLoopBackOff` at 2/3 containers ready and its local `/api/health` request failed, so the live dashboard is not currently verified. Its admin Secret and `helm.sh/resource-policy: keep` annotation were left untouched. The pod uses an `emptyDir` for Grafana data, so replacing it to change startup probes could discard its current database; no such rollout was attempted. The repository dashboard and its eight panels are verified, while live panel data remains pending. Pod CPU and memory data were absent in the latest Prometheus verification.
 
 ## 12. Loki, Alloy, and centralized logging
 
-Loki was previously observed Running and its readiness endpoint responded. Promtail was present in `observability`; an Alloy pod/configuration was present in the separate `monitoring` stack. Recent MandiLink log visibility has not been reverified. Do not claim current live logs or attribute a log stream to Alloy unless verified during the demonstration.
+On 2026-12-27 the Loki pod was 1/1 ready, `/ready` returned HTTP 200, and a recent MandiLink LogQL query returned one stream with 20 entries. Promtail was present in `observability`; an Alloy pod/configuration was present in the separate `monitoring` stack. Do not attribute the verified stream to Alloy without checking its source.
 
 ## 13. Node Exporter and resource monitoring
 
@@ -118,19 +116,19 @@ The existing Helm-managed Node Exporter is used; no second installation is requi
 
 | Check | Result |
 |---|---|
-| Ruff (`ruff check src`) | Passed in the previous repository validation |
-| Unit tests | 9 passed in the previous repository validation |
-| Kubernetes resource YAML validation | 22 manifests passed the previous client-side validation |
-| `kubectl kustomize k8s` | Passed in the previous validation |
-| Dashboard JSON and ConfigMap synchronization | Passed; UID `mandilink-mvp`, version 7, eight panels |
-| Architecture SVG XML validation | Passed in the previous validation |
-| Prometheus application HTTP and Node Exporter CPU/memory queries | Previously returned data |
-| Prometheus cAdvisor pod CPU/memory series | No series in latest verification |
-| Grafana current availability | Pending; latest Helm upgrade timed out |
-| Recent MandiLink logs in Loki | Pending re-verification |
-| Latest Docker image build | Not verified; Docker engine access failed |
-| New GitHub Actions run for current uncommitted workflow | Pending; no new run verified |
-| Public `/health` | Verified HTTP 200, `healthy`, `v1.0.0` |
+| Ruff (`ruff check src`) | Passed on 2026-12-27 |
+| Unit tests | 9 passed on 2026-12-27 |
+| `kubectl kustomize k8s` | Passed on 2026-12-27 |
+| Dashboard JSON and live ConfigMap synchronization | Passed; UID `mandilink-mvp`, version 7, eight panels |
+| Architecture SVG XML validation | Passed on 2026-12-27 |
+| Prometheus app and Node Exporter metrics | MandiLink HTTP series and node CPU/memory series returned; relevant targets were up |
+| Prometheus cAdvisor pod CPU/memory series | No series returned |
+| Grafana current availability | `CrashLoopBackOff`, 2/3 containers ready; `/api/health` failed |
+| Recent MandiLink logs in Loki | One stream and 20 entries returned on 2026-12-27 |
+| Local Docker image build | Passed on 2026-12-27; GHCR publish and Trivy scan not reverified |
+| GitHub Actions run for current local workflow commit | Not triggered; push to `origin/main` was rejected with HTTP 403 |
+| Local `/health` | HTTP 200, `healthy`, `v1.0.0` on 2026-12-27 |
+| Current public tunnel `/health` | Timed out in latest check; reachability pending |
 
 These are the latest available project results; pending items should be checked again before being represented as live evidence.
 
@@ -146,6 +144,7 @@ For the live demonstration, use the temporary Quick Tunnel URL and verify `/heal
 - Chart-managed monitoring resources coexist with a separate `monitoring` namespace stack. Namespace and Helm ownership must be checked to avoid duplicate installations or conflicting resources.
 - Grafana persistence upgrades encountered a Secret ownership conflict and later a timeout. The current Grafana availability is not verified; the existing admin password must remain protected.
 - Pod resource metrics were not returned by the latest Prometheus query, so those dashboard panels cannot currently be claimed as live.
+- The MandiLink runner service is stopped under `NT AUTHORITY\NETWORK SERVICE`. Its profile has no kubeconfig, and Windows permissions prevented installing a protected service copy; no new CI deployment run is claimed.
 - A temporary Cloudflare Quick Tunnel provides a public demo path but depends on local infrastructure and does not guarantee uptime.
 
 ## 18. Limitations
@@ -153,9 +152,9 @@ For the live demonstration, use the temporary Quick Tunnel URL and verify `/heal
 - Supplier, rating, product, and offer content is sample data.
 - Authentication, authorization, payment, delivery, and verified supplier onboarding are outside the current MVP.
 - SQLite storage is intended for a single application replica; production scaling needs a server database and backup strategy.
-- Grafana current availability, recent Loki log visibility, and cAdvisor pod resource data are pending/unavailable as detailed above.
+- Grafana current availability and cAdvisor pod resource data are unavailable as detailed above. A direct Loki query did return recent MandiLink logs.
 - The public URL is a temporary tunnel, not permanent cloud hosting.
-- The latest Docker image build and a new run of the uncommitted workflow are not verified.
+- The local Docker image build passed, but the current workflow commit has no new GitHub Actions run because the push was rejected with HTTP 403.
 
 ## 19. Future improvements
 
@@ -168,15 +167,17 @@ For the live demonstration, use the temporary Quick Tunnel URL and verify `/heal
 
 ## 20. Conclusion
 
-MandiLink Phase 2 demonstrates the application, container, Kubernetes, CI/CD, and observability components of a marketplace MVP. The public application health endpoint currently verifies version `v1.0.0`; application and Node Exporter metrics were previously verified, and the repository contains the related dashboard and architecture documentation. Grafana availability, recent Loki logs, pod resource metrics, the latest Docker build, and a new CI run for uncommitted workflow changes remain pending. These limitations are stated so the submission and demonstration reflect the evidence accurately.
+MandiLink Phase 2 demonstrates the application, container, Kubernetes, CI/CD, and observability components of a marketplace MVP. On 2026-12-27 the local Kubernetes application returned the expected `v1.0.0` health response, and a local Docker image build succeeded. The temporary tunnel connector registered, but public health requests timed out. Prometheus application and node series and recent Loki log entries were returned. The repository contains the synchronized eight-panel dashboard and architecture documentation. Grafana remains unavailable, cAdvisor pod resource series are absent, and the local workflow commit has no new CI run because pushing it was rejected with HTTP 403. These limitations are stated so the submission and demonstration reflect the evidence accurately.
 
-## 21. Individual project member and contributions
+## 21. Project team and contributions
 
-**Ubaidullah Zubair**
+### Ubaidullah Zubair
+
 **SAP ID: 51650**
-**Role: Project Developer and DevOps Engineer**
 
-As the sole project member, responsibilities included:
+**Role: Project Lead / DevOps / Application Development**
+
+Responsibilities included:
 
 1. MandiLink application development.
 2. Retailer and Supplier portal implementation.
@@ -195,11 +196,19 @@ As the sole project member, responsibilities included:
 15. DevOps architecture and technical documentation.
 16. Deployment troubleshooting and final verification.
 
+### Dilawer Khalid
+
+**SAP ID: 49085**
+
+**Role: Team Member / Application Development / Testing / Documentation**
+
+Contribution areas were application development, testing, and documentation, consistent with the supplied role. No specific module or test artifact is attributed beyond those areas.
+
 ## 22. Six mandatory submission deliverables
 
 1. **Public GitHub repository:** [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink).
-2. **Live public application:** [Temporary Cloudflare Quick Tunnel](https://exempt-petition-she-duncan.trycloudflare.com), health verified HTTP 200/version `v1.0.0`; availability depends on the local host, cluster, network, and tunnel process.
+2. **Public application endpoint:** [Temporary Cloudflare Quick Tunnel](https://sewing-atmosphere-acceptable-sandra.trycloudflare.com); connector registered, but public health requests timed out in the latest check. Local health returned HTTP 200/version `v1.0.0`; recheck the public endpoint before evaluation.
 3. **Grafana dashboard evidence:** Exported dashboard JSON is in the repository. Genuine screenshots showing live metrics and Loki logs remain pending; latest Grafana availability is not verified.
 4. **High-resolution DevOps architecture diagram:** [SVG diagram](docs/architecture.svg) and [editable Mermaid source](docs/architecture.mmd), representing GitHub → GitHub Actions → GHCR → Kubernetes → Prometheus/Grafana/Loki.
 5. **Unedited 3–5 minute live verification video:** Pending recording. It must show the application, a real GitHub `main` branch code change, the resulting automatic CI/CD run, public endpoint verification, and observability where available.
-6. **Complete README and documentation:** This report, [README.md](README.md), [demo script](DEMO_SCRIPT.md), [evidence checklist](EVIDENCE_CHECKLIST.md), and [viva preparation](VIVA_PREPARATION.md) document setup, APIs, architecture, evidence status, and individual contributions.
+6. **Complete README and documentation:** This report, [README.md](README.md), [demo script](DEMO_SCRIPT.md), [evidence checklist](EVIDENCE_CHECKLIST.md), and [viva preparation](VIVA_PREPARATION.md) document setup, APIs, architecture, evidence status, and both team members' roles and contribution areas.

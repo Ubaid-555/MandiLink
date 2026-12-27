@@ -10,19 +10,32 @@ spec:
     metadata:
       labels: {app: node-exporter}
     spec:
-      hostNetwork: true
-      hostPID: true
+      automountServiceAccountToken: false
       containers:
         - name: node-exporter
           image: prom/node-exporter:v1.13.1
-          args: ["--path.rootfs=/host"]
+          args:
+            - --path.rootfs=/host
+            - --path.procfs=/host/proc
+            - --path.sysfs=/host/sys
+            - --web.listen-address=:9100
           ports:
-            - {name: metrics, containerPort: 9100, hostPort: 9100}
+            - {name: metrics, containerPort: 9100, protocol: TCP}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
           volumeMounts:
-            - {name: root, mountPath: /host, readOnly: true, mountPropagation: HostToContainer}
+            - {name: root, mountPath: /host, readOnly: true}
       volumes:
         - name: root
-          hostPath: {path: /}
+          hostPath:
+            path: /
+            type: Directory
 ---
 apiVersion: v1
 kind: Service
@@ -34,4 +47,4 @@ spec:
   clusterIP: None
   selector: {app: node-exporter}
   ports:
-    - {name: metrics, port: 9100, targetPort: 9100}
+    - {name: metrics, port: 9100, targetPort: metrics, protocol: TCP}

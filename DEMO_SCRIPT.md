@@ -4,26 +4,26 @@ Use this as a truthful live walkthrough. The public URL is a temporary Cloudflar
 
 ## Before recording
 
-1. Open the public endpoint and check `/health` returns HTTP 200, `healthy`, and the current version. The verified result supplied for this submission is `v1.0.0`.
+1. Open the public endpoint and confirm `/health` returns HTTP 200, `healthy`, and the current version. The local NodePort returned `v1.0.0` on 2026-12-27, but requests to the current public tunnel timed out; verify it before recording.
 2. Confirm the Retailer and Supplier pages load.
 3. Check Kubernetes status with the commands below. Do not change or remove the MandiLink PVC.
-4. Open the GitHub repository and Actions page. A historical run is available, but the current uncommitted workflow changes have not had a new run.
-5. Check Grafana and Loki live availability. The latest Grafana Helm upgrade timed out; show those screens only if they are now reachable and their live data is verified.
+4. Open the GitHub repository and Actions page. A historical run is available; the current local workflow commit has not triggered a new run because the push was rejected with HTTP 403.
+5. Check Grafana and Loki live availability. During the 2026-12-27 check Grafana was in `CrashLoopBackOff` at 2/3 ready and its API health request failed; show those screens only if they are reachable and their live data is verified.
 6. Keep the recording unedited if required by the university. OBS Studio may be used if installed. Windows Xbox Game Bar can record with `Win+Alt+R` if enabled; confirm the capture indicator and save the original file.
 
 ## Timed presentation
 
 ### 0:00–0:20 — Project title and introduction
 
-Show the title **MandiLink — Phase 2**. Introduce it as an individual fresh-produce marketplace MVP with retailer and supplier portals and a DevOps delivery pipeline. Explain briefly that supplier and price data is seeded demonstration data, not live mandi data.
+Show the title **MandiLink — Phase 2**. Introduce it as a fresh-produce marketplace MVP developed by Ubaidullah Zubair (SAP ID 51650) and Dilawer Khalid (SAP ID 49085), with retailer and supplier portals and a DevOps delivery pipeline. Explain briefly that supplier and price data is seeded demonstration data, not live mandi data.
 
 ### 0:20–1:10 — Public application and portals
 
 Open these exact browser URLs:
 
-- Home: <https://exempt-petition-she-duncan.trycloudflare.com/>
-- Retailer: <https://exempt-petition-she-duncan.trycloudflare.com/retailer>
-- Supplier: <https://exempt-petition-she-duncan.trycloudflare.com/supplier>
+- Home: <https://sewing-atmosphere-acceptable-sandra.trycloudflare.com/>
+- Retailer: <https://sewing-atmosphere-acceptable-sandra.trycloudflare.com/retailer>
+- Supplier: <https://sewing-atmosphere-acceptable-sandra.trycloudflare.com/supplier>
 
 Show offer comparison and the demo order form on the Retailer portal, then the demo offer workflow on the Supplier portal. Avoid submitting a transaction unless intentionally changing demo data.
 
@@ -33,9 +33,9 @@ Say: “This public address is a temporary free Cloudflare Quick Tunnel. It requ
 
 Open the public health endpoint:
 
-- Health: <https://exempt-petition-she-duncan.trycloudflare.com/health>
+- Health: <https://sewing-atmosphere-acceptable-sandra.trycloudflare.com/health>
 
-Show the actual status and version visible at recording time. The verified response is HTTP 200, status `healthy`, version `v1.0.0`. Mention that `/metrics` is an internal Prometheus scrape endpoint; do not open or show a public `/metrics` URL.
+Show the actual status and version visible at recording time. The local endpoint returned HTTP 200, status `healthy`, version `v1.0.0` on 2026-12-27; the current public tunnel timed out and must be checked again. Mention that `/metrics` is an internal Prometheus scrape endpoint; do not open or show a public `/metrics` URL.
 
 ### 1:40–2:15 — Kubernetes deployment
 
@@ -56,7 +56,7 @@ Point out the MandiLink Deployment and Service and the `mandilink-data` PVC. Exp
 
 Open the repository: <https://github.com/Ubaid-555/MandiLink>.
 
-Show the actual successful historical workflow run: <https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125>. Explain accurately: “This run succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. It is historical and does not verify the current uncommitted workflow edits.”
+Show the actual successful historical workflow run: <https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125>. Explain accurately: “This run succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. It is historical and does not verify the current local workflow commit.”
 
 #### Mandatory live code-change demonstration
 
@@ -67,11 +67,11 @@ The university demo requires a real code change on GitHub `main` followed by aut
 3. Show the newly triggered Actions run and wait for its actual result. Do not claim success while jobs are running or failed.
 4. After a successful deployment job, open the public `/health` endpoint and confirm its reported version matches the committed `VERSION` value.
 
-The current uncommitted GitHub Actions workflow has not been verified by a new run. Do not claim that it already supports a successful live change until the new run actually passes. The assistant has not pushed any changes.
+The current local GitHub Actions workflow commit has not been verified by a new run because the push to `origin/main` was rejected with HTTP 403. Do not claim that it already supports a successful live change until a new run actually passes.
 
 ### 3:00–4:10 — Prometheus and Grafana (conditional)
 
-Previously verified Prometheus queries returned MandiLink HTTP metrics and Node Exporter CPU/memory metrics. A prior local Prometheus access method, if the service name is confirmed in the current cluster, is:
+On 2026-12-27 Prometheus returned MandiLink HTTP metrics and Node Exporter CPU series, and the relevant targets were up. A local Prometheus access method, after confirming the service name and port, is:
 
 ```powershell
 kubectl port-forward -n observability svc/prometheus-server 19090:80
@@ -79,15 +79,15 @@ kubectl port-forward -n observability svc/prometheus-server 19090:80
 
 Then browse to <http://localhost:19090/graph>. Port-forwarding requires the named Service to exist; verify it first with `kubectl get services -n observability` and use its actual name/port.
 
-Grafana is at <http://localhost:31214>, but its latest Helm upgrade timed out and current availability is not verified. If it is unavailable, say so and continue without implying that the dashboard is live. If it is available, verify the dashboard UID `mandilink-mvp`, each displayed panel, and live timestamps/query results before showing it. Pod CPU/memory data was absent in the latest Prometheus query.
+Grafana is at <http://localhost:31214>. During the 2026-12-27 check it was in `CrashLoopBackOff` at 2/3 ready and `/api/health` failed, so do not imply the dashboard is live. If it becomes available, verify dashboard UID `mandilink-mvp`, each displayed panel, and live timestamps/query results before showing it. Pod CPU/memory data was absent in the latest Prometheus query.
 
 ### 4:10–4:40 — Loki logs (conditional)
 
-Show recent MandiLink logs in Grafana Explore or the dashboard only if a current query returns them. Recent log visibility has not been reverified. If logs cannot be confirmed, state this plainly and skip the live-log claim.
+On 2026-12-27 a direct Loki query returned 20 recent MandiLink log entries. Grafana was unavailable during that check, so show logs in Grafana Explore or the dashboard only if Grafana recovers and the current query result is visible. If not, state the limitation and skip the Grafana live-log claim.
 
 ### 4:40–5:00 — Summary
 
-Summarize the retailer/supplier MVP, Docker/Kubernetes packaging, automated CI/CD design, Prometheus application and node metrics previously verified, and the limits observed during this recording. Mention the temporary tunnel dependency and any unavailable Grafana, pod metrics, or Loki evidence.
+Summarize the retailer/supplier MVP, Docker/Kubernetes packaging, automated CI/CD design, Prometheus application and node metrics, and the limits observed during this recording. Mention the temporary tunnel dependency and any unavailable Grafana or pod metrics.
 
 ## Recording output
 

@@ -2,13 +2,13 @@
 
 MandiLink is a course MVP for a Rawalpindi-focused fresh-produce marketplace concept. It provides retailer and supplier portals to compare sample produce offers, update demonstration prices, and place demonstration orders. Product, supplier, rating, and price records are seeded demonstration data; they are not live mandi data or verified commercial offers.
 
-**Individual project:** Ubaidullah Zubair — SAP ID 51650 — Project Developer and DevOps Engineer.
+**Project team:** Ubaidullah Zubair (SAP ID 51650) and Dilawer Khalid (SAP ID 49085).
 
 ## Public demonstration
 
-[Open MandiLink](https://exempt-petition-she-duncan.trycloudflare.com) — temporary free Cloudflare Quick Tunnel. Its `/health` endpoint was verified as HTTP 200 with status `healthy` and version `v1.0.0`.
+[Open MandiLink](https://sewing-atmosphere-acceptable-sandra.trycloudflare.com) — active temporary free Cloudflare Quick Tunnel. The connector registered over HTTP/2, but public HTTP checks timed out in the latest verification. The local NodePort health and portal routes returned HTTP 200; recheck the public address before relying on it.
 
-This is not permanent cloud hosting and uptime is not guaranteed. During external evaluation, the local computer, Kubernetes cluster, internet connection, and tunnel process must remain running. The application has a `/metrics` endpoint for internal Prometheus scraping; no public metrics URL is provided here.
+This is not permanent cloud hosting and uptime is not guaranteed. The active Quick Tunnel forwards to local `http://localhost:30080`; during external evaluation, the local computer, Kubernetes cluster, internet connection, and tunnel process must remain running. The application has a `/metrics` endpoint for internal Prometheus scraping; no public metrics URL is provided here.
 
 ## Features
 
@@ -139,15 +139,15 @@ Previous repository validation passed Ruff and all 9 unit tests. Kubernetes mani
 
 The GitHub Actions workflow is `.github/workflows/cicd.yml`. It is configured for lint and tests, Docker build, Trivy scan, GHCR publishing, and Kubernetes deployment/version verification. The deploy job checks the live `/health` version against the repository `VERSION` value.
 
-Historical successful run: [run 49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125), for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. The current uncommitted workflow changes have not been verified in a new GitHub Actions run. Do not present the historical run as a new run for those edits. The CI workflow uses GHCR for image publishing and Trivy for container vulnerability scanning.
+Historical successful run: [run 49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125), for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. The current local workflow commit has not triggered a new Actions run because pushing to `origin/main` was rejected with HTTP 403. Do not present the historical run as validation of these edits. The CI workflow uses GHCR for image publishing and Trivy for container vulnerability scanning.
 
 ## Monitoring architecture and current status
 
 The active Prometheus, Grafana, and Loki Helm releases are in namespace `observability`. Prometheus scrapes MandiLink `/metrics`; the Grafana dashboard source is `monitoring/grafana/dashboard.json` and the matching ConfigMap is `monitoring/grafana/dashboard-configmap.yaml`. The dashboard UID is `mandilink-mvp`, repository version 7, with eight panels: HTTP request rate, P95/P99 latency, HTTP 5xx, node CPU, node memory, MandiLink logs, pod CPU, and pod memory. Datasource and sidecar configuration is under `monitoring/grafana/`.
 
-Node Exporter is managed by the existing Prometheus Helm release and is configured with `--web.max-requests=100`. Prometheus application HTTP metrics and Node Exporter CPU/memory series were previously verified. Container CPU and memory cAdvisor series were absent from the latest query.
+Node Exporter is managed by the existing Prometheus Helm release and is configured with `--web.max-requests=100`. On 2026-12-27, Prometheus returned MandiLink HTTP request series, 32 `node_cpu_seconds_total` series, and healthy `mandilink` and Node Exporter scrape targets. Container CPU and memory cAdvisor queries returned no series.
 
-**Current verification limits:** Grafana’s latest Helm upgrade timed out, and its present availability is not verified. Do not claim the dashboard is currently operational. Loki was previously running, but recent MandiLink log visibility has not been reverified. Grafana dashboard panels and logs should only be demonstrated if they are live and verified at recording time.
+**Current verification limits:** Grafana was in `CrashLoopBackOff` at 2/3 containers ready and its `/api/health` endpoint failed during the 2026-12-27 check. Loki returned HTTP 200 from `/ready`, and a recent MandiLink LogQL query returned 20 entries. Grafana dashboard panels should only be demonstrated if Grafana becomes reachable and the panels are verified at recording time.
 
 Alloy configuration is in `monitoring/alloy/`. The cluster also has Promtail in `observability` and a separate monitoring stack in `monitoring`; verify the actual source before attributing a log stream to Alloy. Preserve Helm ownership and avoid creating duplicate monitoring installations.
 
@@ -155,36 +155,23 @@ Alloy configuration is in `monitoring/alloy/`. The cluster also has Promtail in 
 
 Repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink)
 
-**Ubaidullah Zubair**
+### Ubaidullah Zubair
 
-**SAP ID: 51650**
+**SAP ID: 51650** | **Role: Project Lead / DevOps / Application Development**
 
-**Role: Project Developer and DevOps Engineer**
+Responsibilities included project leadership, MandiLink application development, Retailer and Supplier portal implementation, Flask backend and API development, Docker containerization, Kubernetes deployment and orchestration, GitHub repository management, GitHub Actions CI/CD, GHCR publishing, Trivy scanning, Prometheus configuration, Grafana dashboards, Loki and Alloy logging, Node Exporter monitoring, application validation, DevOps documentation, and deployment troubleshooting/final verification.
 
-Individual project responsibilities:
+### Dilawer Khalid
 
-1. MandiLink application development.
-2. Retailer and Supplier portal implementation.
-3. Flask backend and API development.
-4. Docker containerization.
-5. Kubernetes deployment and orchestration.
-6. GitHub repository management.
-7. GitHub Actions CI/CD pipeline implementation.
-8. GitHub Container Registry image publishing.
-9. Trivy container vulnerability scanning.
-10. Prometheus metrics collection and configuration.
-11. Grafana dashboards and visualization.
-12. Loki and Alloy centralized logging.
-13. Node Exporter resource monitoring.
-14. Application testing and validation.
-15. DevOps architecture and technical documentation.
-16. Deployment troubleshooting and final verification.
+**SAP ID: 49085** | **Role: Team Member / Application Development / Testing / Documentation**
+
+Contribution areas were application development, testing, and documentation, consistent with the supplied role. No specific module or test artifact is attributed beyond those areas.
 
 ## Project limitations
 
 - Marketplace data is seeded demonstration content, not verified live data.
 - Authentication, payments, delivery integration, and real transaction processing are not implemented.
 - The SQLite database design is intended for one replica; production scaling requires a server database and backups.
-- Grafana availability, current Loki log visibility, and pod CPU/memory metrics need fresh verification.
+- Grafana availability and pod CPU/memory metrics remain unverified; the current cAdvisor queries returned no pod resource series.
 - The public Quick Tunnel is temporary and depends on local infrastructure remaining available.
-- The latest Docker build and a new workflow run for uncommitted CI changes have not been verified.
+- A local Docker image build succeeded on 2026-12-27. The local workflow commit has not triggered a GitHub Actions run because the push was rejected with HTTP 403.

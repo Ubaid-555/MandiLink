@@ -42,7 +42,7 @@ jobs:
       packages: write
     outputs:
       image: ${{ steps.image.outputs.image }}
-      tag: ${{ steps.meta.outputs.short_sha }}
+      tag: ${{ steps.meta.outputs.sha }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -50,10 +50,10 @@ jobs:
         id: image
         shell: bash
         run: echo "image=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/mandilink" >> "$GITHUB_OUTPUT"
-      - name: Get short commit SHA
+      - name: Get full commit SHA tag
         id: meta
         shell: bash
-        run: echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+        run: echo "sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GHCR
@@ -68,19 +68,19 @@ jobs:
           context: .
           file: docker/Dockerfile
           load: true
-          tags: ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.short_sha }}
+          tags: ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.sha }}
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.short_sha }}
+          image-ref: ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.sha }}
           format: table
           exit-code: "1"
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL,HIGH
 
-      - name: Push latest and commit SHA tags
+      - name: Push latest and full commit SHA tags
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -88,7 +88,7 @@ jobs:
           push: true
           tags: |
             ${{ steps.image.outputs.image }}:latest
-            ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.short_sha }}
+            ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.sha }}
 
 
   deploy:
@@ -104,7 +104,7 @@ jobs:
       - name: Set up kubectl
         uses: azure/setup-kubectl@v4
 
-      - name: Verify Kubernetes connection
+      - name: Verify Kubernetes context and cluster readiness
         shell: powershell -ExecutionPolicy Bypass -File {0}
         run: |
           $context = kubectl config current-context
@@ -114,15 +114,32 @@ jobs:
             throw "Expected docker-desktop Kubernetes context."
           }
 
+          $readiness = kubectl get --raw=/readyz --request-timeout=15s
+          if ($LASTEXITCODE -ne 0 -or -not $readiness) {
+            throw "Kubernetes API readiness check failed for context docker-desktop; deployment was not changed."
+          }
+          Write-Host "Kubernetes API readiness: $readiness"
+
+          kubectl wait --for=condition=Ready node --all --timeout=60s
+          if ($LASTEXITCODE -ne 0) {
+            throw "One or more Kubernetes nodes are not Ready; deployment was not changed."
+          }
+
       - name: Update image and verify rollout
         shell: powershell -ExecutionPolicy Bypass -File {0}
         run: |
           $image = "${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}"
+          $commitSha = "${{ github.sha }}"
+          Write-Host "Deploying immutable image: $image"
+          Write-Host "Source commit SHA: $commitSha"
+
           kubectl -n mandilink set image deployment/mandilink "mandilink=$image"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           kubectl -n mandilink rollout status deployment/mandilink --timeout=180s
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) {
+            throw "MandiLink Deployment rollout did not complete within 180 seconds."
+          }
 
           $expectedVersion = (Get-Content VERSION -Raw).Trim()
           $deadline = (Get-Date).AddSeconds(90)
@@ -137,6 +154,8 @@ jobs:
           } while ((Get-Date) -lt $deadline)
 
           if ($null -eq $health -or $health.version -ne $expectedVersion) {
-            throw "Live /health version did not match the repository VERSION after rollout."
+            throw "Live /health version did not match repository VERSION '$expectedVersion' within 90 seconds."
           }
           Write-Host "Verified live application version: $($health.version)"
+          Write-Host "Deployed image tag: $image"
+          Write-Host "Deployed commit SHA: $commitSha"

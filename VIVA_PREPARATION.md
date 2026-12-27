@@ -2,7 +2,7 @@
 
 Use these concise answers as prompts and explain the implementation in your own words. Current verification limits are stated explicitly; do not present pending checks as successful.
 
-Project repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink). Public demo: [temporary Cloudflare Quick Tunnel](https://exempt-petition-she-duncan.trycloudflare.com); availability depends on the local host, cluster, network, and tunnel process.
+Project repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink). Public demo: [temporary Cloudflare Quick Tunnel](https://sewing-atmosphere-acceptable-sandra.trycloudflare.com); the connector registered, but public requests timed out in the latest check. Local application health is `healthy`, version `v1.0.0`.
 
 ## Application and containerization
 
@@ -22,7 +22,7 @@ Project repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink
    Docker builds and runs container images. Kubernetes schedules containers and manages desired replicas, service discovery, probes, and rollout behavior across a cluster.
 
 6. **Was the latest Docker build verified?**
-   No. Earlier project work reported successful builds, but the latest build was not verified because Docker Desktop engine access failed during the latest check.
+   Yes. The Docker Desktop engine built `mandilink:local-validation` successfully on 2026-12-27.
 
 ## Kubernetes
 
@@ -71,7 +71,7 @@ Project repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink
     Helm packages Kubernetes resources as charts and tracks named releases, values, and revisions. The observability Prometheus, Grafana, and Loki instances are Helm-managed.
 
 21. **What successful GitHub Actions result can be cited?**
-    Historical run `49936071125` succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. It does not verify the current uncommitted workflow edits; a new run is pending.
+    Historical run `49936071125` succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. It does not verify the current local workflow commit; the push was rejected with HTTP 403, so no new run was triggered.
 
 22. **How should the live version-change demo be shown?**
     Make a real code/version change on GitHub `main`, let Actions trigger, show the actual new run to completion, then verify `/health` reports the committed `VERSION`. Do not substitute the historical run or claim success before it passes.
@@ -79,13 +79,13 @@ Project repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink
 ## Observability
 
 23. **What is Prometheus?**
-    Prometheus scrapes and stores time-series metrics, then evaluates PromQL queries. It previously returned MandiLink HTTP metrics and Node Exporter CPU/memory metrics.
+    Prometheus scrapes and stores time-series metrics, then evaluates PromQL queries. On 2026-12-27 it returned MandiLink HTTP request metrics and Node Exporter CPU series; the MandiLink and Node Exporter scrape targets were up.
 
 24. **What is Grafana?**
-    Grafana displays queries from datasources such as Prometheus and Loki in dashboards. MandiLink’s repository dashboard has UID `mandilink-mvp` and eight panels. The latest Grafana Helm upgrade timed out, so current availability is pending verification.
+    Grafana displays queries from datasources such as Prometheus and Loki in dashboards. MandiLink’s repository dashboard has UID `mandilink-mvp` and eight panels. On 2026-12-27 the Grafana pod was in `CrashLoopBackOff` at 2/3 ready and its health endpoint failed, so the live dashboard is unavailable. Its admin Secret was not changed.
 
 25. **What does Loki do?**
-    Loki stores log streams indexed by labels and supports LogQL queries. Loki was previously running, but recent MandiLink log visibility has not been reverified.
+    Loki stores log streams indexed by labels and supports LogQL queries. On 2026-12-27 it returned HTTP 200 from `/ready`, and a recent MandiLink query returned one stream with 20 log entries.
 
 26. **What does Grafana Alloy do?**
     Alloy is an observability collector that can discover and forward telemetry. Alloy configuration exists in the repository and a separate `monitoring` stack; Promtail was also present in `observability`. Verify which collector supplies a log stream before attributing it.
@@ -109,15 +109,15 @@ Project repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink
     The latest Prometheus query returned no cAdvisor CPU or working-set memory series. The panels must be verified after those series are available.
 
 33. **What is the current Grafana status?**
-    The latest Helm upgrade timed out and current Grafana availability has not been verified. Earlier dashboard verification does not prove current availability.
+    On 2026-12-27 the Grafana pod was in `CrashLoopBackOff` at 2/3 ready and `/api/health` failed. The deployment uses `emptyDir` for Grafana data, so a rollout to alter startup probes could discard its database; no rollout was attempted.
 
 34. **What should be said about the public URL?**
-    It is a temporary free Cloudflare Quick Tunnel verified at `/health` with HTTP 200 and `v1.0.0`. The local host, cluster, network, and tunnel process must remain available; uptime is not guaranteed.
+    It is a temporary free Cloudflare Quick Tunnel. Its connector registered, but the latest public `/health` request timed out. The local endpoint returned HTTP 200 and `v1.0.0`; the local host, cluster, network, and tunnel process must remain available.
 
 35. **What tests and checks have passed?**
-    Previous repository validation passed Ruff, nine unit tests, Kubernetes resource YAML validation, Kustomize rendering, dashboard JSON/ConfigMap synchronization, and architecture SVG parsing. State these as previous validation results, and separately disclose the current pending Grafana, Loki, pod metrics, Docker build, and new CI run checks.
+    Current checks passed Ruff, nine unit tests, Kustomize rendering, dashboard JSON/ConfigMap synchronization, architecture SVG parsing, Docker Compose validation, and a Docker image build. Prometheus and Loki queries returned live data. Grafana is unavailable, cAdvisor pod resource series are absent, and no new GitHub Actions run was triggered because the push was rejected with HTTP 403.
 
 ## Project contribution
 
-36. **Who completed the project and what was the role?**
-    This is an individual project completed by Ubaidullah Zubair, SAP ID 51650, as Project Developer and DevOps Engineer. Contributions covered application and portal development, Flask APIs, Docker, Kubernetes, GitHub and Actions, GHCR, Trivy, Prometheus, Grafana, Loki/Alloy, Node Exporter, testing, documentation, troubleshooting, and final verification.
+36. **Who are the project members and what are their roles?**
+    Ubaidullah Zubair (SAP ID 51650) is Project Lead / DevOps / Application Development. Dilawer Khalid (SAP ID 49085) is Team Member / Application Development / Testing / Documentation. The report attributes DevOps and deployment responsibilities to Ubaidullah and the supplied application-development, testing, and documentation areas to Dilawer.

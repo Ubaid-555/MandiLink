@@ -11,16 +11,16 @@ Use genuine, unedited evidence. Do not create simulated screenshots or claim an 
 
 ### 2. Live public MandiLink application endpoint
 
-- [x] Endpoint: [https://exempt-petition-she-duncan.trycloudflare.com](https://exempt-petition-she-duncan.trycloudflare.com)
-- [x] `/health` verified HTTP 200 with `healthy`, version `v1.0.0`.
+- [x] Current endpoint: [https://sewing-atmosphere-acceptable-sandra.trycloudflare.com](https://sewing-atmosphere-acceptable-sandra.trycloudflare.com); the connector registered over HTTP/2.
+- [ ] Verify public `/health` and portal routes; latest public requests timed out. Local NodePort routes returned HTTP 200 and local `/health` returned `healthy`, version `v1.0.0`.
 - [ ] Capture genuine browser evidence of the home, Retailer, and Supplier views and health response.
 - [ ] Before evaluation, confirm the local computer, Kubernetes cluster, internet connection, and Cloudflare Quick Tunnel process are running.
 - [ ] State that this is a temporary free tunnel; do not promise uptime or describe it as permanent cloud hosting.
 
 ### 3. Grafana dashboard evidence
 
-- [x] Dashboard JSON is maintained at `monitoring/grafana/dashboard.json`; UID `mandilink-mvp`, repository version 7, eight panels.
-- [ ] Confirm live Grafana availability immediately before recording; its latest Helm upgrade timed out and current availability is pending verification.
+- [x] Dashboard JSON and live ConfigMap are synchronized; UID `mandilink-mvp`, repository version 7, eight panels.
+- [ ] Confirm live Grafana availability immediately before recording; on 2026-12-27 the pod was in `CrashLoopBackOff` at 2/3 ready and `/api/health` failed.
 - [ ] Export or retain the dashboard JSON required by the course.
 - [ ] Capture a genuine screenshot showing live HTTP rate, P95/P99 latency, HTTP 5xx, node CPU/memory, and Loki logs if each is available.
 - [ ] Verify pod CPU/memory panels before representing them as live; the latest Prometheus query returned no cAdvisor series.
@@ -44,8 +44,8 @@ Use genuine, unedited evidence. Do not create simulated screenshots or claim an 
 
 ### 6. Complete README and documentation
 
-- [x] README includes project overview, setup, Docker, Kubernetes, endpoints, CI/CD, monitoring, architecture references, tunnel limitations, and individual contributions.
-- [x] `SUBMISSION_REPORT.md` includes project information, verified/pending status, limitations, conclusion, and one-member contribution details.
+- [x] README includes project overview, setup, Docker, Kubernetes, endpoints, CI/CD, monitoring, architecture references, tunnel limitations, and both team members' roles and responsibilities.
+- [x] `SUBMISSION_REPORT.md` includes project information, verified/pending status, limitations, conclusion, and both member contribution details.
 - [x] `DEMO_SCRIPT.md` and this evidence checklist are prepared.
 - [x] `VIVA_PREPARATION.md` contains technical questions and answers.
 - [ ] Review the final repository copy after the documentation changes are included in the submitted branch/archive.
@@ -68,11 +68,11 @@ Use genuine, unedited evidence. Do not create simulated screenshots or claim an 
 
 ### Monitoring
 
-- [x] Previous Prometheus verification returned MandiLink HTTP metrics and Node Exporter CPU/memory metrics.
-- [ ] Verify the Prometheus target and capture a genuine query result during the demo if useful.
+- [x] On 2026-12-27 Prometheus returned MandiLink HTTP series and Node Exporter CPU series; relevant scrape targets were up.
+- [ ] Capture a genuine Prometheus query screenshot during the demo if useful.
 - [ ] Grafana availability and dashboard panels: pending fresh verification.
 - [ ] Pod CPU/memory metrics: pending; latest cAdvisor queries returned no series.
-- [ ] Recent MandiLink Loki logs: pending fresh verification.
+- [x] On 2026-12-27 the Loki readiness endpoint returned HTTP 200 and a MandiLink LogQL query returned 20 entries.
 
 ## Recording safety and accuracy
 
