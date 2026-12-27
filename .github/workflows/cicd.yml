@@ -20,15 +20,19 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
+
       - name: Lint
         run: ruff check src
+
       - name: Unit tests
         run: PYTHONPATH=src python -m unittest discover -s src/tests -v
 
@@ -43,25 +47,31 @@ jobs:
     outputs:
       image: ${{ steps.image.outputs.image }}
       tag: ${{ steps.meta.outputs.sha }}
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Normalize image name
         id: image
         shell: bash
         run: echo "image=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/mandilink" >> "$GITHUB_OUTPUT"
+
       - name: Get full commit SHA tag
         id: meta
         shell: bash
         run: echo "sha=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build image for scanning
         uses: docker/build-push-action@v6
         with:
@@ -90,7 +100,6 @@ jobs:
             ${{ steps.image.outputs.image }}:latest
             ${{ steps.image.outputs.image }}:${{ steps.meta.outputs.sha }}
 
-
   deploy:
     name: Deploy to Kubernetes
     needs: build-scan-push
@@ -106,10 +115,12 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Verify Kubernetes context and cluster readiness
-        shell: powershell
+        shell: powershell -ExecutionPolicy Bypass -File {0}
         run: |
           $context = kubectl config current-context
-          if ($LASTEXITCODE -ne 0) { throw "Unable to read Kubernetes context." }
+          if ($LASTEXITCODE -ne 0) {
+            throw "Unable to read Kubernetes context."
+          }
 
           if ($context -ne "docker-desktop") {
             throw "Expected docker-desktop context, found: $context"
@@ -131,7 +142,7 @@ jobs:
           }
 
       - name: Configure safe deployment strategy
-        shell: powershell
+        shell: powershell -ExecutionPolicy Bypass -File {0}
         run: |
           kubectl -n mandilink patch deployment mandilink --type=strategic -p '{"spec":{"strategy":{"type":"Recreate"}}}'
           if ($LASTEXITCODE -ne 0) {
@@ -141,7 +152,7 @@ jobs:
           Write-Host "Recreate deployment strategy configured."
 
       - name: Deploy immutable image
-        shell: powershell
+        shell: powershell -ExecutionPolicy Bypass -File {0}
         run: |
           $image = "${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}"
           $commitSha = "${{ github.sha }}"
@@ -167,7 +178,7 @@ jobs:
           Write-Host "Deployment rollout successful."
 
       - name: Verify live application version
-        shell: powershell
+        shell: powershell -ExecutionPolicy Bypass -File {0}
         run: |
           $expectedVersion = (Get-Content VERSION -Raw).Trim()
           $deadline = (Get-Date).AddSeconds(120)
