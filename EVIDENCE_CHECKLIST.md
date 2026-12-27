@@ -63,7 +63,7 @@ Use genuine, unedited evidence. Do not create simulated screenshots or claim an 
 
 - [ ] `kubernetes-mandilink.png` — node, MandiLink pods, Deployment, Service, and PVC status. Do not expose Secret contents.
 - [x] Historical workflow link: [run 49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125), successful for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`.
-- [ ] Capture the new workflow run created by the real `main`-branch demo change; this has not yet been verified.
+- [x] Record workflow run [52099546193](https://github.com/Ubaid-555/MandiLink/actions/runs/52099546193): lint/tests, build, Trivy, and publish passed; rollout timed out and was rolled back. A successful version-change deployment demo remains pending.
 - [ ] `version-change-demo.png` — only after new CI/CD succeeds and the live version matches the change.
 
 ### Monitoring

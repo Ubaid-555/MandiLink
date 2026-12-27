@@ -71,9 +71,9 @@ Keep the application at one replica with this SQLite storage design. Do not dele
 
 The workflow in `.github/workflows/cicd.yml` defines lint and unit-test checks, Docker image build, Trivy scan, GHCR publishing, and a Kubernetes deployment/version check. The deployment verification compares the live `/health` version with the repository `VERSION` value.
 
-GitHub Actions run [49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125) succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. This is a historical successful run for that committed revision. The MandiLink runner service is currently Stopped under `NT AUTHORITY\NETWORK SERVICE`; that profile has no kubeconfig, and the current workflow edits have not had a new Actions run. No new deployment success is claimed.
+Historical GitHub Actions run [49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125) succeeded for SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. Updated workflow commit `e7721fe22e0a255fb19c2a0825821f78f7e84e3e` ran as [52099546193](https://github.com/Ubaid-555/MandiLink/actions/runs/52099546193). Lint, unit tests, image build, Trivy scan, and GHCR publishing passed. Deployment updated to the immutable SHA image, but rollout timed out after 180 seconds because the replacement pod remained Pending. The old pod stayed Ready; rollback restored image `ghcr.io/ubaid-555/mandilink:5eb07b2` and the Deployment is 1/1. The MandiLink runner service is Stopped under `NT AUTHORITY\NETWORK SERVICE`; that profile has no kubeconfig, so the workflow was connected through a temporary interactive runner session for this verification. No new deployment success is claimed.
 
-GHCR is the configured image registry. Earlier work reported successful publishing. A local Docker build succeeded on 2026-12-27, but no new GHCR publish or Trivy scan result is claimed in this report.
+GHCR is the configured image registry. Run 52099546193 successfully published `ghcr.io/ubaid-555/mandilink:e7721fe22e0a255fb19c2a0825821f78f7e84e3e`; its Trivy scan passed. The image rollout did not complete, and the cluster remains on its prior working image.
 
 ## 10. Prometheus monitoring
 
@@ -125,8 +125,8 @@ The existing Helm-managed Node Exporter is used; no second installation is requi
 | Prometheus cAdvisor pod CPU/memory series | No series returned |
 | Grafana current availability | `CrashLoopBackOff`, 2/3 containers ready; `/api/health` failed |
 | Recent MandiLink logs in Loki | One stream and 20 entries returned on 2026-12-27 |
-| Local Docker image build | Passed on 2026-12-27; GHCR publish and Trivy scan not reverified |
-| GitHub Actions run for current local workflow commit | Not triggered; push to `origin/main` was rejected with HTTP 403 |
+| Local Docker image build | Passed on 2026-12-27 |
+| GitHub Actions run for workflow commit `e7721fe` | Lint, tests, image build, Trivy scan, and GHCR publish passed; rollout timed out and was rolled back |
 | Local `/health` | HTTP 200, `healthy`, `v1.0.0` on 2026-12-27 |
 | Current public tunnel `/health` | Timed out in latest check; reachability pending |
 
@@ -144,7 +144,7 @@ For the live demonstration, use the temporary Quick Tunnel URL and verify `/heal
 - Chart-managed monitoring resources coexist with a separate `monitoring` namespace stack. Namespace and Helm ownership must be checked to avoid duplicate installations or conflicting resources.
 - Grafana persistence upgrades encountered a Secret ownership conflict and later a timeout. The current Grafana availability is not verified; the existing admin password must remain protected.
 - Pod resource metrics were not returned by the latest Prometheus query, so those dashboard panels cannot currently be claimed as live.
-- The MandiLink runner service is stopped under `NT AUTHORITY\NETWORK SERVICE`. Its profile has no kubeconfig, and Windows permissions prevented installing a protected service copy; no new CI deployment run is claimed.
+- The MandiLink runner service is stopped under `NT AUTHORITY\NETWORK SERVICE`. Its profile has no kubeconfig, and Windows permissions prevented installing a protected service copy. Run 52099546193 used a temporary interactive runner session; its application rollout timed out.
 - A temporary Cloudflare Quick Tunnel provides a public demo path but depends on local infrastructure and does not guarantee uptime.
 
 ## 18. Limitations
@@ -154,7 +154,7 @@ For the live demonstration, use the temporary Quick Tunnel URL and verify `/heal
 - SQLite storage is intended for a single application replica; production scaling needs a server database and backup strategy.
 - Grafana current availability and cAdvisor pod resource data are unavailable as detailed above. A direct Loki query did return recent MandiLink logs.
 - The public URL is a temporary tunnel, not permanent cloud hosting.
-- The local Docker image build passed, but the current workflow commit has no new GitHub Actions run because the push was rejected with HTTP 403.
+- Run 52099546193 passed checks, build, scan, and publish, but the Kubernetes rollout timed out and was rolled back to the prior healthy image.
 
 ## 19. Future improvements
 
@@ -167,7 +167,7 @@ For the live demonstration, use the temporary Quick Tunnel URL and verify `/heal
 
 ## 20. Conclusion
 
-MandiLink Phase 2 demonstrates the application, container, Kubernetes, CI/CD, and observability components of a marketplace MVP. On 2026-12-27 the local Kubernetes application returned the expected `v1.0.0` health response, and a local Docker image build succeeded. The temporary tunnel connector registered, but public health requests timed out. Prometheus application and node series and recent Loki log entries were returned. The repository contains the synchronized eight-panel dashboard and architecture documentation. Grafana remains unavailable, cAdvisor pod resource series are absent, and the local workflow commit has no new CI run because pushing it was rejected with HTTP 403. These limitations are stated so the submission and demonstration reflect the evidence accurately.
+MandiLink Phase 2 demonstrates the application, container, Kubernetes, CI/CD, and observability components of a marketplace MVP. On 2026-12-27 the local Kubernetes application returned the expected `v1.0.0` health response, and a local Docker image build succeeded. Run 52099546193 passed code checks, image build, scan, and publishing, but its new image rollout timed out with a Pending pod; rollback left the prior image running 1/1 and the PVC Bound. The temporary tunnel connector registered, but public health requests timed out. Prometheus application and node series and recent Loki log entries were returned. The repository contains the synchronized eight-panel dashboard and architecture documentation. Grafana remains unavailable and cAdvisor pod resource series are absent. These limitations are stated so the submission and demonstration reflect the evidence accurately.
 
 ## 21. Project team and contributions
 

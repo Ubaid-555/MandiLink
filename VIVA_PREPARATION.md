@@ -71,7 +71,7 @@ Project repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink
     Helm packages Kubernetes resources as charts and tracks named releases, values, and revisions. The observability Prometheus, Grafana, and Loki instances are Helm-managed.
 
 21. **What successful GitHub Actions result can be cited?**
-    Historical run `49936071125` succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. It does not verify the current local workflow commit; the push was rejected with HTTP 403, so no new run was triggered.
+    Historical run `49936071125` succeeded for SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. Run `52099546193` for SHA `e7721fe22e0a255fb19c2a0825821f78f7e84e3e` passed lint, tests, image build, Trivy scan, and GHCR publishing. Its deployment rollout timed out with the replacement pod Pending, so the old image was restored and no deployment success is claimed.
 
 22. **How should the live version-change demo be shown?**
     Make a real code/version change on GitHub `main`, let Actions trigger, show the actual new run to completion, then verify `/health` reports the committed `VERSION`. Do not substitute the historical run or claim success before it passes.
@@ -115,7 +115,7 @@ Project repository: [Ubaid-555/MandiLink](https://github.com/Ubaid-555/MandiLink
     It is a temporary free Cloudflare Quick Tunnel. Its connector registered, but the latest public `/health` request timed out. The local endpoint returned HTTP 200 and `v1.0.0`; the local host, cluster, network, and tunnel process must remain available.
 
 35. **What tests and checks have passed?**
-    Current checks passed Ruff, nine unit tests, Kustomize rendering, dashboard JSON/ConfigMap synchronization, architecture SVG parsing, Docker Compose validation, and a Docker image build. Prometheus and Loki queries returned live data. Grafana is unavailable, cAdvisor pod resource series are absent, and no new GitHub Actions run was triggered because the push was rejected with HTTP 403.
+    Current checks passed Ruff, nine unit tests, Kustomize rendering, dashboard JSON/ConfigMap synchronization, architecture SVG parsing, Docker Compose validation, and a Docker image build. Run `52099546193` also passed lint, tests, image build, scan, and publish; the Kubernetes rollout timed out and was rolled back. Prometheus and Loki queries returned live data. Grafana is unavailable and cAdvisor pod resource series are absent.
 
 ## Project contribution
 

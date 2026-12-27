@@ -7,7 +7,7 @@ Use this as a truthful live walkthrough. The public URL is a temporary Cloudflar
 1. Open the public endpoint and confirm `/health` returns HTTP 200, `healthy`, and the current version. The local NodePort returned `v1.0.0` on 2026-12-27, but requests to the current public tunnel timed out; verify it before recording.
 2. Confirm the Retailer and Supplier pages load.
 3. Check Kubernetes status with the commands below. Do not change or remove the MandiLink PVC.
-4. Open the GitHub repository and Actions page. A historical run is available; the current local workflow commit has not triggered a new run because the push was rejected with HTTP 403.
+4. Open the GitHub repository and [Actions run 52099546193](https://github.com/Ubaid-555/MandiLink/actions/runs/52099546193). Explain that lint, tests, image build, Trivy, and publish passed, while the Kubernetes rollout timed out and was rolled back.
 5. Check Grafana and Loki live availability. During the 2026-12-27 check Grafana was in `CrashLoopBackOff` at 2/3 ready and its API health request failed; show those screens only if they are reachable and their live data is verified.
 6. Keep the recording unedited if required by the university. OBS Studio may be used if installed. Windows Xbox Game Bar can record with `Win+Alt+R` if enabled; confirm the capture indicator and save the original file.
 
@@ -56,7 +56,7 @@ Point out the MandiLink Deployment and Service and the `mandilink-data` PVC. Exp
 
 Open the repository: <https://github.com/Ubaid-555/MandiLink>.
 
-Show the actual successful historical workflow run: <https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125>. Explain accurately: “This run succeeded for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. It is historical and does not verify the current local workflow commit.”
+Show [run 52099546193](https://github.com/Ubaid-555/MandiLink/actions/runs/52099546193). Explain accurately: “This run passed lint, tests, image build, Trivy scan, and GHCR publish for commit `e7721fe22e0a255fb19c2a0825821f78f7e84e3e`. The new Kubernetes pod remained Pending and rollout timed out after 180 seconds. The previous working image was restored and the Deployment is 1/1.” The older successful run [49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125) is for an earlier revision.
 
 #### Mandatory live code-change demonstration
 
@@ -67,7 +67,7 @@ The university demo requires a real code change on GitHub `main` followed by aut
 3. Show the newly triggered Actions run and wait for its actual result. Do not claim success while jobs are running or failed.
 4. After a successful deployment job, open the public `/health` endpoint and confirm its reported version matches the committed `VERSION` value.
 
-The current local GitHub Actions workflow commit has not been verified by a new run because the push to `origin/main` was rejected with HTTP 403. Do not claim that it already supports a successful live change until a new run actually passes.
+The workflow has now run against the pushed commit, but its Kubernetes deployment did not succeed. Do not describe it as a successful live code-change deployment. First resolve why the replacement pod remains Pending; then make a new code/version change and verify a completed rollout plus matching `/health` version.
 
 ### 3:00–4:10 — Prometheus and Grafana (conditional)
 

@@ -139,7 +139,7 @@ Previous repository validation passed Ruff and all 9 unit tests. Kubernetes mani
 
 The GitHub Actions workflow is `.github/workflows/cicd.yml`. It is configured for lint and tests, Docker build, Trivy scan, GHCR publishing, and Kubernetes deployment/version verification. The deploy job checks the live `/health` version against the repository `VERSION` value.
 
-Historical successful run: [run 49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125), for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. The current local workflow commit has not triggered a new Actions run because pushing to `origin/main` was rejected with HTTP 403. Do not present the historical run as validation of these edits. The CI workflow uses GHCR for image publishing and Trivy for container vulnerability scanning.
+Historical successful run: [run 49936071125](https://github.com/Ubaid-555/MandiLink/actions/runs/49936071125), for committed SHA `5eb07b24584da40b6a7c9d8d09116f852bf7503c`. The updated workflow was pushed as commit `e7721fe22e0a255fb19c2a0825821f78f7e84e3e`; [run 52099546193](https://github.com/Ubaid-555/MandiLink/actions/runs/52099546193) passed lint, unit tests, image build, Trivy scan, and GHCR publishing. Its Kubernetes rollout timed out after 180 seconds while the new pod remained Pending. The previous image `ghcr.io/ubaid-555/mandilink:5eb07b2` was restored and the Deployment returned to 1/1. Do not present this run as a successful deployment.
 
 ## Monitoring architecture and current status
 
@@ -174,4 +174,4 @@ Contribution areas were application development, testing, and documentation, con
 - The SQLite database design is intended for one replica; production scaling requires a server database and backups.
 - Grafana availability and pod CPU/memory metrics remain unverified; the current cAdvisor queries returned no pod resource series.
 - The public Quick Tunnel is temporary and depends on local infrastructure remaining available.
-- A local Docker image build succeeded on 2026-12-27. The local workflow commit has not triggered a GitHub Actions run because the push was rejected with HTTP 403.
+- A local Docker image build succeeded on 2026-12-27. Run 52099546193 built, scanned, and published the full-SHA image, but the cluster rollout timed out; the Deployment was rolled back to the prior image and is healthy at 1/1.
