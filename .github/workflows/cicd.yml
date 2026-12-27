@@ -13,20 +13,16 @@ permissions:
   contents: read
   packages: write
 
-concurrency:
-  group: mandilink-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   IMAGE_NAME: ghcr.io/ubaid-555/mandilink
 
 jobs:
   test:
-    name: Lint and Unit Tests
+    name: Test MandiLink
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -38,24 +34,24 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt
+          pip install -r requirements-dev.txt
 
       - name: Run Ruff
         run: ruff check src
 
       - name: Run unit tests
-        run: python -m unittest discover -s src/tests -v
         env:
           PYTHONPATH: src
+        run: python -m unittest discover -s src/tests -v
 
-  build-scan-push:
+  build-scan-publish:
     name: Build, Scan and Publish Container
     runs-on: ubuntu-latest
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
@@ -68,15 +64,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build Docker image for scanning
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          load: true
-          tags: ${{ env.IMAGE_NAME }}:${{ github.sha }}
+      - name: Build container image
+        run: |
+          docker build \
+            -f docker/Dockerfile \
+            -t ${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            .
 
-      - name: Scan image with Trivy
+      - name: Scan container image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGE_NAME }}:${{ github.sha }}
@@ -86,30 +81,28 @@ jobs:
           vuln-type: os,library
           severity: CRITICAL,HIGH
 
-      - name: Publish Docker images
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          push: true
-          tags: |
-            ${{ env.IMAGE_NAME }}:latest
-            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+      - name: Push immutable image
+        run: |
+          docker push ${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+      - name: Tag and push latest image
+        run: |
+          docker tag ${{ env.IMAGE_NAME }}:${{ github.sha }} ${{ env.IMAGE_NAME }}:latest
+          docker push ${{ env.IMAGE_NAME }}:latest
 
   deploy:
     name: Deploy to Kubernetes
     runs-on: [self-hosted, Windows, X64]
-    needs: build-scan-push
+    needs: build-scan-publish
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
     environment: production
 
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify Kubernetes access
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+      - name: Verify Kubernetes context and API
+        shell: powershell
         run: |
           $context = kubectl config current-context
 
@@ -123,8 +116,8 @@ jobs:
               throw "Kubernetes API is not ready."
           }
 
-      - name: Verify Kubernetes node
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+      - name: Wait for Kubernetes node
+        shell: powershell
         run: |
           kubectl wait --for=condition=Ready node --all --timeout=120s
 
@@ -132,127 +125,142 @@ jobs:
               throw "Kubernetes node is not Ready."
           }
 
-      - name: Verify existing application resources
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+      - name: Verify deployment and persistent storage
+        shell: powershell
         run: |
           kubectl get deployment mandilink -n mandilink
 
           if ($LASTEXITCODE -ne 0) {
-              throw "MandiLink deployment not found."
+              throw "MandiLink deployment does not exist."
           }
 
-          kubectl get pvc mandilink-data -n mandilink
-
-          if ($LASTEXITCODE -ne 0) {
-              throw "MandiLink PVC is unavailable. Deployment stopped."
-          }
-
-          $pvcStatus = kubectl get pvc mandilink-data -n mandilink -o jsonpath='{.status.phase}'
+          $pvcStatus = kubectl get pvc mandilink-data -n mandilink -o jsonpath="{.status.phase}"
 
           if ($LASTEXITCODE -ne 0 -or $pvcStatus -ne "Bound") {
-              throw "MandiLink PVC is not Bound. Deployment stopped."
+              throw "MandiLink PVC is not Bound. Deployment stopped to protect data."
           }
 
+          Write-Host "PVC is Bound. Existing persistent data will be preserved."
+
       - name: Configure Recreate deployment strategy
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+        shell: powershell
         run: |
           $patchObject = @{
               spec = @{
                   strategy = @{
                       type = "Recreate"
+                      rollingUpdate = $null
                   }
               }
           }
 
-          $patch = $patchObject | ConvertTo-Json -Depth 10 -Compress
+          $patchJson = $patchObject | ConvertTo-Json -Depth 10 -Compress
+          $patchFile = Join-Path $env:RUNNER_TEMP "mandilink-recreate-patch.json"
 
-          kubectl -n mandilink patch deployment mandilink --type=strategic -p $patch
+          $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText($patchFile, $patchJson, $utf8NoBom)
+
+          Write-Host "Applying deployment strategy:"
+          Get-Content $patchFile
+
+          kubectl patch deployment mandilink `
+              -n mandilink `
+              --type=strategic `
+              --patch-file $patchFile
 
           if ($LASTEXITCODE -ne 0) {
               throw "Could not configure Recreate deployment strategy."
           }
 
-          Write-Host "Recreate strategy configured."
-
       - name: Deploy immutable image
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+        shell: powershell
         run: |
           $image = "${{ env.IMAGE_NAME }}:${{ github.sha }}"
 
-          Write-Host "Deploying image: $image"
+          Write-Host "Deploying immutable image: $image"
 
-          kubectl -n mandilink set image deployment/mandilink "mandilink=$image"
+          kubectl set image deployment/mandilink `
+              mandilink=$image `
+              -n mandilink
 
           if ($LASTEXITCODE -ne 0) {
-              throw "Failed to update MandiLink image."
+              throw "Failed to update MandiLink deployment image."
           }
 
-      - name: Wait for rollout
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+      - name: Wait for deployment rollout
+        shell: powershell
         run: |
-          kubectl -n mandilink rollout status deployment/mandilink --timeout=300s
+          kubectl rollout status deployment/mandilink `
+              -n mandilink `
+              --timeout=300s
 
           if ($LASTEXITCODE -ne 0) {
-              Write-Host "Collecting deployment diagnostics..."
-
               kubectl get pods -n mandilink -o wide
               kubectl describe deployment mandilink -n mandilink
-              kubectl get events -n mandilink --sort-by=.metadata.creationTimestamp
+              kubectl logs deployment/mandilink -n mandilink --tail=100
 
               throw "MandiLink deployment rollout failed."
           }
 
-          Write-Host "Deployment rollout successful."
-
       - name: Verify deployed image
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+        shell: powershell
         run: |
-          $actualImage = kubectl -n mandilink get deployment mandilink -o jsonpath='{.spec.template.spec.containers[0].image}'
           $expectedImage = "${{ env.IMAGE_NAME }}:${{ github.sha }}"
 
-          Write-Host "Expected: $expectedImage"
-          Write-Host "Actual: $actualImage"
+          $actualImage = kubectl get deployment mandilink `
+              -n mandilink `
+              -o jsonpath="{.spec.template.spec.containers[?(@.name=='mandilink')].image}"
 
-          if ($LASTEXITCODE -ne 0 -or $actualImage -ne $expectedImage) {
-              throw "Deployed image does not match current commit."
+          if ($LASTEXITCODE -ne 0) {
+              throw "Could not read deployed image."
           }
 
-      - name: Verify live application version
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+          Write-Host "Expected image: $expectedImage"
+          Write-Host "Actual image:   $actualImage"
+
+          if ($actualImage -ne $expectedImage) {
+              throw "Deployed image does not match the expected commit."
+          }
+
+      - name: Verify application health and version
+        shell: powershell
         run: |
           $expectedVersion = (Get-Content VERSION -Raw).Trim()
-          $deadline = (Get-Date).AddSeconds(120)
+          $healthUrl = "http://127.0.0.1:30080/health"
           $success = $false
 
-          do {
+          Write-Host "Expected application version: $expectedVersion"
+
+          for ($i = 1; $i -le 30; $i++) {
               try {
                   $response = Invoke-RestMethod `
-                      -Uri "http://127.0.0.1:30080/health" `
+                      -Uri $healthUrl `
+                      -Method Get `
                       -TimeoutSec 10
 
                   Write-Host "Health response:"
                   $response | ConvertTo-Json
 
-                  if ($response.status -eq "healthy" -and $response.version -eq $expectedVersion) {
+                  if (
+                      $response.status -eq "healthy" -and
+                      $response.version -eq $expectedVersion
+                  ) {
                       $success = $true
                       break
                   }
-
-                  Write-Host "Waiting for expected version: $expectedVersion"
               }
               catch {
-                  Write-Host "Health check failed: $_"
+                  Write-Host "Health check attempt $i failed: $_"
               }
 
               Start-Sleep -Seconds 5
-          } while ((Get-Date) -lt $deadline)
+          }
 
           if (-not $success) {
               kubectl get pods -n mandilink -o wide
               kubectl logs deployment/mandilink -n mandilink --tail=100
 
-              throw "Live application version verification failed."
+              throw "Live application health or version verification failed."
           }
 
-          Write-Host "Verified live version: $($response.version)"
-          Write-Host "MandiLink deployment successful."
+          Write-Host "MandiLink deployment verified successfully."
