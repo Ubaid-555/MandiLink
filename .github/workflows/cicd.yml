@@ -97,65 +97,107 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Windows, X64]
     environment: production
+
     steps:
-      - name: Checkout source for version verification
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up kubectl
         uses: azure/setup-kubectl@v4
 
       - name: Verify Kubernetes context and cluster readiness
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+        shell: powershell
         run: |
           $context = kubectl config current-context
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Write-Host "Kubernetes context: $context"
+          if ($LASTEXITCODE -ne 0) { throw "Unable to read Kubernetes context." }
+
           if ($context -ne "docker-desktop") {
-            throw "Expected docker-desktop Kubernetes context."
+            throw "Expected docker-desktop context, found: $context"
           }
 
-          $readiness = kubectl get --raw=/readyz --request-timeout=15s
-          if ($LASTEXITCODE -ne 0 -or -not $readiness) {
-            throw "Kubernetes API readiness check failed for context docker-desktop; deployment was not changed."
-          }
-          Write-Host "Kubernetes API readiness: $readiness"
-
-          kubectl wait --for=condition=Ready node --all --timeout=60s
+          kubectl get --raw=/readyz --request-timeout=15s
           if ($LASTEXITCODE -ne 0) {
-            throw "One or more Kubernetes nodes are not Ready; deployment was not changed."
+            throw "Kubernetes API is not ready."
           }
 
-      - name: Update image and verify rollout
-        shell: powershell -ExecutionPolicy Bypass -File {0}
+          kubectl wait --for=condition=Ready node --all --timeout=120s
+          if ($LASTEXITCODE -ne 0) {
+            throw "Kubernetes node is not Ready."
+          }
+
+          kubectl get pvc mandilink-data -n mandilink
+          if ($LASTEXITCODE -ne 0) {
+            throw "MandiLink database PVC is unavailable. Deployment stopped."
+          }
+
+      - name: Configure safe deployment strategy
+        shell: powershell
+        run: |
+          kubectl -n mandilink patch deployment mandilink --type=strategic -p '{"spec":{"strategy":{"type":"Recreate"}}}'
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not configure Recreate deployment strategy."
+          }
+
+          Write-Host "Recreate deployment strategy configured."
+
+      - name: Deploy immutable image
+        shell: powershell
         run: |
           $image = "${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}"
           $commitSha = "${{ github.sha }}"
-          Write-Host "Deploying immutable image: $image"
-          Write-Host "Source commit SHA: $commitSha"
+
+          Write-Host "Deploying image: $image"
+          Write-Host "Source commit: $commitSha"
 
           kubectl -n mandilink set image deployment/mandilink "mandilink=$image"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          kubectl -n mandilink rollout status deployment/mandilink --timeout=180s
           if ($LASTEXITCODE -ne 0) {
-            throw "MandiLink Deployment rollout did not complete within 180 seconds."
+            throw "Failed to update MandiLink image."
           }
 
+          kubectl -n mandilink rollout status deployment/mandilink --timeout=300s
+
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Rollout failed. Collecting diagnostics..."
+            kubectl get pods -n mandilink -o wide
+            kubectl describe deployment mandilink -n mandilink
+            kubectl get events -n mandilink --sort-by=.metadata.creationTimestamp
+            throw "MandiLink deployment rollout failed."
+          }
+
+          Write-Host "Deployment rollout successful."
+
+      - name: Verify live application version
+        shell: powershell
+        run: |
           $expectedVersion = (Get-Content VERSION -Raw).Trim()
-          $deadline = (Get-Date).AddSeconds(90)
+          $deadline = (Get-Date).AddSeconds(120)
           $health = $null
+
           do {
-            $healthJson = kubectl -n mandilink exec deployment/mandilink -- python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5).read().decode())"
+            $healthOutput = kubectl -n mandilink exec deployment/mandilink -- python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5).read().decode())" 2>&1
+
             if ($LASTEXITCODE -eq 0) {
-              try { $health = $healthJson | ConvertFrom-Json } catch { $health = $null }
-              if ($null -ne $health -and $health.version -eq $expectedVersion) { break }
+              try {
+                $healthText = ($healthOutput | Out-String).Trim()
+                $health = $healthText | ConvertFrom-Json
+              }
+              catch {
+                $health = $null
+              }
+
+              if ($null -ne $health -and $health.version -eq $expectedVersion) {
+                break
+              }
             }
+
             Start-Sleep -Seconds 5
           } while ((Get-Date) -lt $deadline)
 
           if ($null -eq $health -or $health.version -ne $expectedVersion) {
-            throw "Live /health version did not match repository VERSION '$expectedVersion' within 90 seconds."
+            kubectl get pods -n mandilink -o wide
+            throw "Live application version does not match VERSION file: $expectedVersion"
           }
-          Write-Host "Verified live application version: $($health.version)"
-          Write-Host "Deployed image tag: $image"
-          Write-Host "Deployed commit SHA: $commitSha"
+
+          Write-Host "Verified live version: $($health.version)"
+          Write-Host "Deployment image: ${{ needs.build-scan-push.outputs.image }}:${{ needs.build-scan-push.outputs.tag }}"
+          Write-Host "Commit: ${{ github.sha }}"
