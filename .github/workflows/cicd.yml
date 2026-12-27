@@ -97,12 +97,15 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment: production
 
+    defaults:
+      run:
+        shell: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File {0}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Verify Kubernetes context and API
-        shell: powershell
         run: |
           $context = kubectl config current-context
 
@@ -117,7 +120,6 @@ jobs:
           }
 
       - name: Wait for Kubernetes node
-        shell: powershell
         run: |
           kubectl wait --for=condition=Ready node --all --timeout=120s
 
@@ -126,7 +128,6 @@ jobs:
           }
 
       - name: Verify deployment and persistent storage
-        shell: powershell
         run: |
           kubectl get deployment mandilink -n mandilink
 
@@ -143,7 +144,6 @@ jobs:
           Write-Host "PVC is Bound. Existing persistent data will be preserved."
 
       - name: Configure Recreate deployment strategy
-        shell: powershell
         run: |
           $patchObject = @{
               spec = @{
@@ -173,7 +173,6 @@ jobs:
           }
 
       - name: Deploy immutable image
-        shell: powershell
         run: |
           $image = "${{ env.IMAGE_NAME }}:${{ github.sha }}"
 
@@ -188,7 +187,6 @@ jobs:
           }
 
       - name: Wait for deployment rollout
-        shell: powershell
         run: |
           kubectl rollout status deployment/mandilink `
               -n mandilink `
@@ -203,7 +201,6 @@ jobs:
           }
 
       - name: Verify deployed image
-        shell: powershell
         run: |
           $expectedImage = "${{ env.IMAGE_NAME }}:${{ github.sha }}"
 
@@ -223,7 +220,6 @@ jobs:
           }
 
       - name: Verify application health and version
-        shell: powershell
         run: |
           $expectedVersion = (Get-Content VERSION -Raw).Trim()
           $healthUrl = "http://127.0.0.1:30080/health"
